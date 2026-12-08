@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { Lock, LockOpen, UserCog } from 'lucide-react'
+import { KeyRound, Lock, LockOpen, Pencil, UserCog } from 'lucide-react'
 import * as adminApi from '../../callapi/adminApi'
+import EditUserModal from '../../components/admin/EditUserModal'
 import ProfileFields from '../../components/admin/ProfileFields'
 import Alert from '../../components/common/Alert'
 import AvModal from '../../components/common/AvModal'
@@ -111,7 +112,7 @@ export default function AdminUserDetailPage() {
   const [error, setError] = useState('')
   const [reloadTick, setReloadTick] = useState(0)
   const [notice, setNotice] = useState('')
-  const [action, setAction] = useState(null) // 'roles' | 'lock' | 'unlock'
+  const [action, setAction] = useState(null) // 'edit' | 'roles' | 'lock' | 'unlock' | 'resend'
   const [actionError, setActionError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -169,6 +170,7 @@ export default function AdminUserDetailPage() {
 
   const isSelf = me?.userId === data.userId
   const locked = data.status === 'Locked'
+  const active = data.status === 'Active'
   const rows = [
     ['Email', data.email],
     ['Số điện thoại', data.phone || '—'],
@@ -188,9 +190,17 @@ export default function AdminUserDetailPage() {
         badge={<StatusBadge {...userStatusMeta(data.status)} />}
         actions={(
           <div className="ex-action-bar">
+            <button type="button" className="av-ghost-btn is-sm" onClick={() => open('edit')}>
+              <Pencil size={16} aria-hidden="true" /> Sửa thông tin
+            </button>
             <button type="button" className="av-btn is-sm" onClick={() => open('roles')}>
               <UserCog size={16} aria-hidden="true" /> Gán vai trò
             </button>
+            {active && (
+              <button type="button" className="av-ghost-btn is-sm" onClick={() => open('resend')}>
+                <KeyRound size={16} aria-hidden="true" /> Gửi lại mã đặt mật khẩu
+              </button>
+            )}
             {locked ? (
               <button type="button" className="av-ghost-btn is-sm" onClick={() => open('unlock')}>
                 <LockOpen size={16} aria-hidden="true" /> Mở khóa
@@ -234,6 +244,9 @@ export default function AdminUserDetailPage() {
         </div>
       </div>
 
+      {action === 'edit' && (
+        <EditUserModal user={data} isSelf={isSelf} onHide={close} onSaved={() => done('Đã lưu thông tin tài khoản.')} />
+      )}
       {action === 'roles' && <RolesModal user={data} isSelf={isSelf} onHide={close} onSaved={() => done('Đã cập nhật vai trò.')} />}
       {action === 'lock' && (
         <ReasonModal
@@ -252,6 +265,16 @@ export default function AdminUserDetailPage() {
           loading={busy}
         />
       )}
+      <ConfirmModal
+        show={action === 'resend'}
+        onHide={close}
+        onConfirm={() => run(() => adminApi.resendPasswordCode(data.userId), `Đã gửi mã đặt mật khẩu tới ${data.email}.`)}
+        title="Gửi lại mã đặt mật khẩu"
+        message={`Gửi mã mới tới ${data.email}? Mã cũ sẽ không dùng được nữa.`}
+        confirmLabel="Gửi mã"
+        loading={busy}
+        error={actionError}
+      />
       <ConfirmModal
         show={action === 'unlock'}
         onHide={close}

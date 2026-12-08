@@ -58,6 +58,17 @@ export async function updateProfessionalProfile(userId, profile) {
   return res.data
 }
 
+/** POST /admin/users/{id}/reset-password → 204: BE gửi mã đặt mật khẩu tới email (409 USER_NOT_ACTIVE). */
+export async function resendPasswordCode(userId) {
+  await axiosClient.post(`/admin/users/${userId}/reset-password`)
+}
+
+/** PUT /admin/users/{id} { fullName, email } → AdminUserDetailDto. Đổi email → BE thu hồi các phiên đăng nhập cũ. */
+export async function updateUser(userId, { fullName, email }) {
+  const res = await axiosClient.put(`/admin/users/${userId}`, { fullName, email })
+  return res.data
+}
+
 /** GET /admin/rbac-matrix → RbacRolePermissionDto[] */
 export async function getRbacMatrix() {
   const res = await axiosClient.get('/admin/rbac-matrix')

@@ -102,6 +102,24 @@ export const adminHandlers = [
 
   http.get(`${API}/users/:userId`, ({ request, params }) => onUser(request, params, () => null)),
 
+  http.put(`${API}/users/:userId`, ({ request, params }) => onUser(request, params, (_admin, target, body) => {
+    const email = String(body.email ?? '').trim().toLowerCase()
+    if (!body.fullName || !email) return problem(400, 'VALIDATION_FAILED', 'Invalid input')
+    if (db().users.some((u) => u.id !== target.id && u.email.toLowerCase() === email)) return problem(409, 'EMAIL_ALREADY_EXISTS', 'Email already exists')
+    target.fullName = body.fullName
+    target.email = email
+    return null
+  })),
+
+  http.post(`${API}/users/:userId/reset-password`, ({ request, params }) => {
+    const { err } = adminFrom(request)
+    if (err) return err
+    const target = db().users.find((u) => u.id === Number(params.userId))
+    if (!target) return problem(404, 'NOT_FOUND', 'Not found')
+    if (target.status !== 'Active') return problem(409, 'USER_NOT_ACTIVE', 'User is not active')
+    return new HttpResponse(null, { status: 204 })
+  }),
+
   http.put(`${API}/users/:userId/roles`, ({ request, params }) => onUser(request, params, (admin, target, body) => {
     if (!Array.isArray(body.roles) || body.roles.length === 0) return problem(400, 'VALIDATION_FAILED', 'Roles are required')
     if (target.id === admin.id && !body.roles.includes('Admin')) return problem(422, 'CANNOT_REMOVE_OWN_ADMIN_ROLE', 'Cannot remove own admin role')

@@ -117,7 +117,7 @@ export default function AdminUsersPage() {
           onHide={() => setCreating(false)}
           onCreated={(user) => {
             setCreating(false)
-            setNotice(`Đã tạo tài khoản ${user.email}. Nhắc người dùng kiểm tra email, hoặc dùng "Quên mật khẩu" để đặt mật khẩu.`)
+            setNotice(`Đã tạo tài khoản ${user.email}. Mã đặt mật khẩu đã gửi tới email; người dùng vào trang đăng nhập, bấm "Quên mật khẩu?" → "Tôi đã có mã" để đặt mật khẩu.`)
             reload()
           }}
         />

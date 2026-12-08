@@ -1,7 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { DEMO_PASSWORD, db } from '../../mocks/db'
+import { server } from '../../mocks/server'
 import { renderApp } from '../../test/renderApp'
 
 const location = () => screen.getByTestId('location').textContent
@@ -115,6 +117,52 @@ describe('Quản trị – người dùng', () => {
     await user.click(within(form).getByRole('button', { name: 'Lưu hồ sơ chuyên môn' }))
     expect(await screen.findByText('Đã lưu hồ sơ chuyên môn.')).toBeInTheDocument()
     expect(findUser('minhanh@example.com').professional.maxActiveCases).toBe(12)
+  })
+
+  it('adminUserDetail_ResendPasswordCode_UsesAdminApi', async () => {
+    const sent = []
+    server.use(http.post('*/api/v1/admin/users/:userId/reset-password', ({ params }) => {
+      sent.push(params.userId)
+      return new HttpResponse(null, { status: 204 })
+    }))
+    const user = userEvent.setup()
+    await openUser(user, 'executor@example.com')
+    await user.click(screen.getByRole('button', { name: 'Gửi lại mã đặt mật khẩu' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Gửi lại mã đặt mật khẩu' })
+    await user.click(within(dialog).getByRole('button', { name: 'Gửi mã' }))
+    expect(await screen.findByText('Đã gửi mã đặt mật khẩu tới executor@example.com.')).toBeInTheDocument()
+    expect(sent).toEqual(['2'])
+  })
+
+  it('adminUserDetail_LockedAccount_HidesResendCode', async () => {
+    const user = userEvent.setup()
+    await openUser(user, 'locked@example.com')
+    expect(screen.queryByRole('button', { name: 'Gửi lại mã đặt mật khẩu' })).not.toBeInTheDocument()
+  })
+
+  it('adminUserDetail_EditNameAndEmail_WarnsAndRejectsDuplicate', async () => {
+    const user = userEvent.setup()
+    await openUser(user, 'minhanh@example.com')
+    await user.click(screen.getByRole('button', { name: 'Sửa thông tin' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Sửa thông tin' })
+    expect(within(dialog).queryByText(/Đổi email sẽ đăng xuất/)).not.toBeInTheDocument()
+
+    const email = within(dialog).getByLabelText(/^Email/)
+    await user.clear(email)
+    await user.type(email, 'owner@example.com')
+    expect(within(dialog).getByText(/Đổi email sẽ đăng xuất/)).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu thay đổi' }))
+    expect(await within(dialog).findByText('Email này đã được sử dụng.')).toBeInTheDocument()
+
+    await user.clear(email)
+    await user.type(email, 'minhanh.moi@example.com')
+    await user.clear(within(dialog).getByLabelText(/Họ và tên/))
+    await user.type(within(dialog).getByLabelText(/Họ và tên/), 'Nguyễn Minh Anh Mới')
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu thay đổi' }))
+
+    expect(await screen.findByText('Đã lưu thông tin tài khoản.')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Nguyễn Minh Anh Mới' })).toBeInTheDocument()
+    expect(findUser('minhanh.moi@example.com')).toBeTruthy()
   })
 
   it('adminUserDetail_Self_CannotLockOrDropAdminRole', async () => {
