@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { DEMO_PASSWORD as PASSWORD } from '../mocks/db'
+import { server } from '../mocks/server'
 import { setNextGoogleToken } from '../test/googleStub'
 import { renderApp } from '../test/renderApp'
 import { saveTokens } from '../utils/tokenStorage'
@@ -352,6 +353,29 @@ describe('Quên mật khẩu', () => {
 
     await fillLogin(user, 'executor@example.com', NEW_PASSWORD)
     await waitFor(() => expect(location()).toBe('/executor/orders'))
+  })
+
+  it('forgot_AlreadyHaveCode_SetsFirstPasswordWithoutRequestingNewCode', async () => {
+    // Tài khoản do quản trị viên tạo: đã nhận mã trong email chào mừng, chưa có mật khẩu.
+    const requested = []
+    const listener = ({ request }) => requested.push(new URL(request.url).pathname)
+    server.events.on('request:start', listener)
+    const user = userEvent.setup()
+    renderApp('/')
+    await openLogin(user)
+    await user.click(await screen.findByRole('button', { name: 'Quên mật khẩu?' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Tôi đã có mã' }))
+
+    await user.type(within(dialog).getByLabelText('Email'), 'executor@example.com')
+    await user.type(within(dialog).getByLabelText('Mã xác nhận'), '123456')
+    await fill(user, within(dialog).getByLabelText('Mật khẩu mới'), NEW_PASSWORD)
+    await fill(user, within(dialog).getByLabelText('Nhập lại mật khẩu mới'), NEW_PASSWORD)
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu mật khẩu mới' }))
+
+    expect(await screen.findByText(/Đã đổi mật khẩu/)).toBeInTheDocument()
+    expect(requested.some((p) => p.endsWith('/auth/password/forgot'))).toBe(false)
+    server.events.removeListener('request:start', listener)
   })
 
   it('forgot_WrongOtp_ShowsError', async () => {

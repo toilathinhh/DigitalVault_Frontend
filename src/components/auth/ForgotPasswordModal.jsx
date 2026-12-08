@@ -16,9 +16,14 @@ const STEPS = {
 }
 const EMPTY_FORM = { code: '', newPassword: '', confirmPassword: '' }
 
-/** 2 bước theo BE /api/v1: POST /auth/password/forgot { email } → POST /auth/password/reset { email, code, newPassword }. */
+/**
+ * 2 bước theo BE /api/v1: POST /auth/password/forgot { email } → POST /auth/password/reset { email, code, newPassword }.
+ * "Tôi đã có mã": tài khoản do quản trị viên tạo nhận sẵn mã trong email chào mừng → đặt mật khẩu lần đầu
+ * bằng thẳng bước 2, KHÔNG xin mã mới (xin mã mới làm mã cũ mất tác dụng).
+ */
 export default function ForgotPasswordModal({ show, onHide, onDone }) {
   const [step, setStep] = useState(1)
+  const [hasCode, setHasCode] = useState(false)
   const [email, setEmail] = useState('')
   const [form, setForm] = useState(EMPTY_FORM)
   const [errors, setErrors] = useState({})
@@ -28,6 +33,7 @@ export default function ForgotPasswordModal({ show, onHide, onDone }) {
 
   const close = () => {
     setStep(1)
+    setHasCode(false)
     setEmail('')
     setForm(EMPTY_FORM)
     setErrors({})
@@ -52,6 +58,7 @@ export default function ForgotPasswordModal({ show, onHide, onDone }) {
     try {
       await authApi.forgotPassword(email.trim())
       setInfo('Nếu email tồn tại trong hệ thống, mã xác nhận đã được gửi.')
+      setHasCode(false)
       setStep(2)
     } catch (err) {
       setServerError(translateApiError(err))
@@ -63,6 +70,7 @@ export default function ForgotPasswordModal({ show, onHide, onDone }) {
   const savePassword = async (e) => {
     e.preventDefault()
     const found = collectErrors({
+      ...(hasCode ? { email: () => validateEmail(email) } : {}),
       code: () => validateOtp(form.code),
       newPassword: () => validateNewPassword(form.newPassword),
       confirmPassword: () => validateConfirmPassword(form.newPassword, form.confirmPassword),
@@ -84,7 +92,7 @@ export default function ForgotPasswordModal({ show, onHide, onDone }) {
   }
 
   return (
-    <AvModal show={show} onHide={close} size="sm" title="Lấy lại mật khẩu" subtitle={STEPS[step].sub}>
+    <AvModal show={show} onHide={close} size="sm" title="Lấy lại mật khẩu" subtitle={hasCode ? 'Nhập email, mã trong thư và mật khẩu mới.' : STEPS[step].sub}>
       <div className="av-step-label">Bước {step}/2: {STEPS[step].label}</div>
       <div className="av-steps" aria-hidden="true">
         {[1, 2].map((s) => <span key={s} className={s <= step ? 'is-done' : ''} />)}
@@ -97,11 +105,19 @@ export default function ForgotPasswordModal({ show, onHide, onDone }) {
           <TextField label="Email" type="email" icon={Mail} placeholder="ten@email.com" value={email}
             error={errors.email} autoFocus onChange={(e) => { setEmail(e.target.value); setErrors({}) }} />
           <button type="submit" className="av-btn is-block" disabled={busy}>{busy ? 'Đang gửi…' : 'Gửi mã xác nhận'}</button>
+          <p className="text-center av-muted mt-3 mb-0">
+            Đã nhận mã qua email?{' '}
+            <button type="button" className="av-link-btn" onClick={() => { setHasCode(true); setStep(2); setErrors({}); setServerError('') }}>Tôi đã có mã</button>
+          </p>
         </form>
       )}
 
       {step === 2 && (
         <form onSubmit={savePassword} noValidate aria-label="Đặt mật khẩu mới">
+          {hasCode && (
+            <TextField label="Email" type="email" icon={Mail} placeholder="ten@email.com" value={email}
+              error={errors.email} onChange={(e) => { setEmail(e.target.value); setErrors((er) => ({ ...er, email: '' })) }} />
+          )}
           <TextField label="Mã xác nhận" inputMode="numeric" autoComplete="one-time-code" maxLength={8}
             placeholder="------" inputClassName="is-otp" value={form.code} error={errors.code} autoFocus
             onChange={set('code')} />

@@ -32,6 +32,11 @@ const BY_CODE = {
   FORBIDDEN: 'Bạn không có quyền thực hiện thao tác này.',
   NOT_FOUND: 'Không tìm thấy dữ liệu yêu cầu. Có thể đã bị xóa hoặc không còn thuộc quyền của bạn.',
   PAYLOAD_TOO_LARGE: 'Tệp tải lên quá lớn. Vui lòng chọn tệp nhỏ hơn.',
+  // Quản trị người dùng.
+  CANNOT_REMOVE_OWN_ADMIN_ROLE: 'Bạn không thể tự gỡ vai trò quản trị của chính mình.',
+  USER_NOT_ACTIVE: 'Tài khoản chưa hoạt động nên không gửi được mã đặt mật khẩu.',
+  CANNOT_LOCK_SELF: 'Bạn không thể tự khóa tài khoản của mình.',
+  INVALID_PROFESSIONAL_ROLE: 'Chỉ người thi hành hoặc người thẩm định mới có hồ sơ chuyên môn.',
   // Bắt đầu bàn giao & trao đổi trong hồ sơ.
   HANDOVER_INVALID_STATE: 'Hồ sơ không còn ở trạng thái cho phép thao tác này. Vui lòng tải lại trang.',
   COOLING_OFF_ACTIVE: 'Hồ sơ đang trong thời gian chờ sau khi duyệt. Vui lòng thử bắt đầu bàn giao sau.',

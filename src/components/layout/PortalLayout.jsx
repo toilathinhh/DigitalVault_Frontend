@@ -7,6 +7,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { ROLE_INFO, roleLabel } from '../../utils/roleRoutes'
 import Logo from '../common/Logo'
 import PortalSwitcher from './PortalSwitcher'
+import SeasonalToggle from '../common/SeasonalToggle'
 
 function initials(name) {
   const parts = (name || '?').trim().split(/\s+/)
@@ -101,6 +102,7 @@ export default function PortalLayout({ role, ownerTheme = false }) {
             </div>
           ))}
         </nav>
+        <div className="av-seasonal-portal"><SeasonalToggle /></div>
         <div className="av-user-box">
           <NavLink
             to={`${prefix}/account`}
@@ -127,6 +129,7 @@ export default function PortalLayout({ role, ownerTheme = false }) {
             <Menu size={22} />
           </button>
           <Logo subtitle={roleLabel(role)} />
+          <SeasonalToggle />
         </header>
         <main className="av-content">
           <Outlet />

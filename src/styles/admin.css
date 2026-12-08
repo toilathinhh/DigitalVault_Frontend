@@ -1,0 +1,21 @@
+/* Cổng Quản trị. Lớp `ad-*` để không đụng CSS dùng chung. */
+.ad-stat-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+
+.ad-filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.ad-filters .av-search-wrap { flex: 1 1 240px; }
+.ad-filters select { width: auto; min-width: 180px; }
+
+.ad-check { display: flex; align-items: center; gap: 10px; padding: 8px 0; cursor: pointer; }
+.ad-check input { width: 18px; height: 18px; }
+
+.ad-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.ad-tag { font-size: 13px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--av-border); background: var(--av-bg); }
+
+/* Hai cột chỉ khi khung đủ rộng (cột hẹp ở trang chi tiết thì xếp dọc). */
+.ad-form-grid { display: grid; gap: 0 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+
+.ad-role-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.ad-role-grid ul { margin: 4px 0 0; padding-left: 18px; }
+.ad-cap-group { margin-top: 14px; }
+.ad-cap-group h3 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--av-text-faint); margin: 0; }
+.ad-role-grid li { margin: 4px 0; font-size: 14px; }
