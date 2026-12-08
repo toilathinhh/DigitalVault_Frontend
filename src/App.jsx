@@ -8,8 +8,11 @@ import ExecutorOrdersPage from './pages/executor/ExecutorOrdersPage'
 import LegalCaseDetailPage from './pages/legal/LegalCaseDetailPage'
 import LegalCaseListPage from './pages/legal/LegalCaseListPage'
 import LegalHistoryPage from './pages/legal/LegalHistoryPage'
+import AdminAuditLogsPage from './pages/admin/AdminAuditLogsPage'
 import AdminDashboardPage from './pages/admin/AdminDashboardPage'
+import AdminIntegrationsPage from './pages/admin/AdminIntegrationsPage'
 import AdminRolesPage from './pages/admin/AdminRolesPage'
+import AdminSecurityAlertsPage from './pages/admin/AdminSecurityAlertsPage'
 import AdminUserDetailPage from './pages/admin/AdminUserDetailPage'
 import AdminUsersPage from './pages/admin/AdminUsersPage'
 import AdminHandoverListPage from './pages/admin/AdminHandoverListPage'
@@ -62,6 +65,9 @@ const PAGES = {
     roles: <AdminRolesPage />,
     handovers: <AdminHandoverListPage />,
     settings: <AdminSettingsPage />,
+    'security-alerts': <AdminSecurityAlertsPage />,
+    'audit-logs': <AdminAuditLogsPage />,
+    integrations: <AdminIntegrationsPage />,
     notifications: <NotificationsPage role="Admin" />,
   },
 }
