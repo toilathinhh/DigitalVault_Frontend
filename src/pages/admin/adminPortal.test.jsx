@@ -81,6 +81,8 @@ describe('Quản trị – người dùng', () => {
     await loginAsAdmin(user)
     await user.click(screen.getByRole('button', { name: 'Tạo tài khoản' }))
     const dialog = await screen.findByRole('dialog', { name: 'Tạo tài khoản' })
+    // Chỉ 3 vai trò BE cho phép; chủ sở hữu và người thụ hưởng tự đăng ký.
+    expect(within(within(dialog).getByLabelText('Vai trò')).getAllByRole('option').map((o) => o.value)).toEqual(['Executor', 'LegalVerifier', 'Admin'])
     await user.type(within(dialog).getByLabelText(/Họ và tên/), 'Thi Hành Mới')
     await user.type(within(dialog).getByLabelText(/^Email/), 'owner@example.com')
     await user.click(within(dialog).getByRole('button', { name: 'Tạo tài khoản' }))

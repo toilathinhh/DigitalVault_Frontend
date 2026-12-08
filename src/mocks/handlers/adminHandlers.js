@@ -104,6 +104,10 @@ export const adminHandlers = [
     const body = await request.json().catch(() => ({}))
     const email = String(body.email ?? '').trim().toLowerCase()
     if (!body.fullName || !email || !body.role) return problem(400, 'VALIDATION_FAILED', 'Invalid input')
+    // Như BE thật: chỉ tạo được 3 vai trò nghiệp vụ.
+    if (!['Executor', 'LegalVerifier', 'Admin'].includes(body.role)) {
+      return HttpResponse.json({ status: 400, code: 'VALIDATION_FAILED', errors: { role: ['Role must be Executor, LegalVerifier, or Admin.'] } }, { status: 400 })
+    }
     const { users } = db()
     if (users.some((u) => u.email.toLowerCase() === email)) return problem(409, 'EMAIL_ALREADY_EXISTS', 'Email already exists')
     const created = {
