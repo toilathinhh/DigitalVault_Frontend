@@ -8,6 +8,10 @@ import ExecutorOrdersPage from './pages/executor/ExecutorOrdersPage'
 import LegalCaseDetailPage from './pages/legal/LegalCaseDetailPage'
 import LegalCaseListPage from './pages/legal/LegalCaseListPage'
 import LegalHistoryPage from './pages/legal/LegalHistoryPage'
+import AdminDashboardPage from './pages/admin/AdminDashboardPage'
+import AdminRolesPage from './pages/admin/AdminRolesPage'
+import AdminUserDetailPage from './pages/admin/AdminUserDetailPage'
+import AdminUsersPage from './pages/admin/AdminUsersPage'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/auth/LoginPage'
 import RegisterPage from './pages/auth/RegisterPage'
@@ -50,6 +54,9 @@ const PAGES = {
     notifications: <NotificationsPage role="Beneficiary" />,
   },
   Admin: {
+    dashboard: <AdminDashboardPage />,
+    users: <AdminUsersPage />,
+    roles: <AdminRolesPage />,
     notifications: <NotificationsPage role="Admin" />,
   },
 }
@@ -57,6 +64,7 @@ const PAGES = {
 // Đường dẫn chi tiết mở rộng theo từng vai trò (vd: assets/:grantId).
 const EXTRA_ROUTES = {
   Beneficiary: [{ path: 'assets/:grantId', element: <BeneficiaryAssetDetailPage /> }],
+  Admin: [{ path: 'users/:userId', element: <AdminUserDetailPage /> }],
   Executor: [{ path: 'cases/:caseId', element: <ExecutorCaseDetailPage /> }],
   LegalVerifier: [{ path: 'cases/:caseId', element: <LegalCaseDetailPage /> }],
 }
