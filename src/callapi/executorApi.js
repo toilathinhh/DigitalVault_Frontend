@@ -116,12 +116,12 @@ export async function submitCase(caseId, note) {
 }
 
 /**
- * POST /executor/cases/{id}/complete → HandoverCaseSummaryDto.
- * HIỆN KHÔNG DÙNG trên giao diện: BE thật tự hoàn tất khi mọi người thụ hưởng xác nhận đã nhận.
- * Giữ lại chờ BE xác nhận API này còn dùng không / dùng khi nào.
+ * POST /executor/cases/{id}/release { note } → bắt đầu bàn giao: Approved → In_Progress, mở quyền cho người thụ hưởng.
+ * Lỗi: 409 HANDOVER_INVALID_STATE / COOLING_OFF_ACTIVE, 422 CANNOT_RELEASE.
+ * (Hồ sơ tự hoàn tất khi mọi người thụ hưởng xác nhận đã nhận — BE đã bỏ API /complete.)
  */
-export async function completeCase(caseId) {
-  const res = await axiosClient.post(`/executor/cases/${caseId}/complete`)
+export async function releaseCase(caseId, note) {
+  const res = await axiosClient.post(`/executor/cases/${caseId}/release`, { note: note || null })
   return res.data
 }
 

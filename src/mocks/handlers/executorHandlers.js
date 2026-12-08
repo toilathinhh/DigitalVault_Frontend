@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw'
 import { executorDb, persistExecutorDb } from '../executorDb'
 import { userFromRequest } from '../helpers'
 import { canChatOnCase } from '../../utils/handoverStatus'
+import { mockAttachment, parseMultipart, readMessageInput } from '../multipart'
 
 // Giả lập tag Executor + HandoverCases của BE /api/v1, lỗi dạng ProblemResponse có `code`.
 const API = '*/api/v1'
@@ -64,23 +65,6 @@ const EVIDENCE_STATUSES = ['Draft', 'Additional_Info', 'Rejected']
  * Đọc multipart thủ công — dùng khi request.formData() lỗi trong Vitest (undici của Node không nhận
  * File của jsdom). Trình duyệt thật đi nhánh formData() bình thường.
  */
-function parseMultipart(text, contentType) {
-  const boundary = /boundary=(.+)$/.exec(contentType || '')?.[1]
-  const fields = {}
-  if (!boundary) return fields
-  for (const part of text.split(`--${boundary}`)) {
-    const [rawHead, ...rest] = part.split('\r\n\r\n')
-    const name = /name="([^"]+)"/.exec(rawHead || '')?.[1]
-    if (!name) continue
-    const body = rest.join('\r\n\r\n').replace(/\r\n$/, '')
-    const filename = /filename="([^"]*)"/.exec(rawHead)?.[1]
-    fields[name] = filename === undefined
-      ? body
-      : { name: filename, type: /Content-Type:\s*(.+)/i.exec(rawHead)?.[1]?.trim() ?? '', size: body.length }
-  }
-  return fields
-}
-
 async function readUpload(request) {
   const copy = request.clone()
   try {
@@ -282,8 +266,19 @@ export const executorHandlers = [
     return HttpResponse.json(summaryOf(c))
   }),
 
-  // Không mock /executor/cases/:id/complete: giao diện không còn nút hoàn tất (BE thật tự hoàn tất khi
-  // mọi người thụ hưởng xác nhận đã nhận). Thêm lại nếu BE xác nhận người thi hành vẫn dùng API này.
+  // Bắt đầu bàn giao (Approved → In_Progress), như BE: mở quyền cho người thụ hưởng.
+  http.post(`${API}/executor/cases/:id/release`, async ({ request, params }) => {
+    const { user, err } = executorFrom(request)
+    if (err) return err
+    const { c, err: e2 } = findOwnCase(user, params.id)
+    if (e2) return e2
+    if (c.status !== 'Approved') return problem(409, 'HANDOVER_INVALID_STATE', 'The case is not approved.')
+    const body = await request.json().catch(() => ({}))
+    addHistory(c, 'In_Progress', 'ReleaseGrants', user, body?.note ?? null)
+    c.releasedAt = new Date().toISOString()
+    persistExecutorDb()
+    return HttpResponse.json(summaryOf(c))
+  }),
 
   // ---- Trao đổi trong hồ sơ (Người thi hành ↔ Người thẩm định). Không phải Executor → nhường mock khác. ----
   http.get(`${API}/handover-cases/:id/conversation/messages`, ({ request, params }) => {
@@ -309,19 +304,19 @@ export const executorHandlers = [
     if (!user.roles.includes('Executor')) return undefined
     const { c, err } = findOwnCase(user, params.id)
     if (err) return err
-    if (!canChatOnCase(c.status)) return forbidden() // chỉ trao đổi khi hồ sơ đang trong quá trình bàn giao
-    const body = await request.json().catch(() => ({}))
-    const content = String(body?.content ?? '').trim()
-    if (!content) return validation({ content: ['The message content is required.'] })
+    if (!canChatOnCase(c.status)) return problem(409, 'CONVERSATION_READ_ONLY', 'The conversation is read-only.')
+    const { content, file } = await readMessageInput(request)
+    if (!content && !file) return validation({ content: ['The message content or a file is required.'] })
     const d = executorDb()
     const message = {
       messageId: d.nextMessageId++, caseId: c.caseId, senderId: user.id, senderName: user.fullName, senderRole: 'Executor',
-      content, messageType: 'Text', attachment: null, sentAt: new Date().toISOString(), isRead: false, readAt: null,
+      content: content || null, messageType: file ? 'Attachment' : 'Text', attachment: file ? mockAttachment(d.nextDocumentId++, file) : null,
+      sentAt: new Date().toISOString(), isRead: false, readAt: null,
     }
     d.messages.push(message)
     persistExecutorDb()
     const { caseId: _c, ...dto } = message
-    return HttpResponse.json(dto)
+    return HttpResponse.json(dto, { status: 201 })
   }),
 
   http.post(`${API}/handover-cases/:id/conversation/read`, ({ request, params }) => {

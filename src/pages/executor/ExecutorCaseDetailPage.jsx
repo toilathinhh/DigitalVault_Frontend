@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Send } from 'lucide-react'
+import { PlayCircle, Send } from 'lucide-react'
 import * as executorApi from '../../callapi/executorApi'
 import Alert from '../../components/common/Alert'
 import ConfirmModal from '../../components/common/ConfirmModal'
@@ -15,7 +15,7 @@ import CaseChatLauncher from '../../components/handover/CaseChatLauncher'
 import { translateApiError } from '../../utils/apiErrors'
 import { formatDateTime } from '../../utils/formatters'
 import {
-  DECLINE_REASON_MAX, SUBMIT_NOTE_MAX, canEditEvidence, canRespondToCase, canSubmitCase, isHandoverOpen, receiptProgress,
+  DECLINE_REASON_MAX, SUBMIT_NOTE_MAX, canEditEvidence, canRespondToCase, canReleaseCase, canSubmitCase, isHandoverOpen, receiptProgress,
   caseStatusMeta, groupForStatus, validateDeclineReason,
 } from '../../utils/handoverStatus'
 import '../../styles/executor.css'
@@ -42,7 +42,7 @@ export default function ExecutorCaseDetailPage() {
   const [error, setError] = useState('')
   const [reloadTick, setReloadTick] = useState(0)
   const [notice, setNotice] = useState('')
-  const [action, setAction] = useState(null) // 'accept' | 'decline' | 'submit'
+  const [action, setAction] = useState(null) // 'accept' | 'decline' | 'submit' | 'release'
   const [actionError, setActionError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -129,6 +129,11 @@ export default function ExecutorCaseDetailPage() {
           <button type="button" className="av-ghost-btn is-sm" onClick={() => open('decline')}>Từ chối</button>
         </>
       )}
+      {canReleaseCase(c.status) && (
+        <button type="button" className="av-btn is-sm" onClick={() => open('release')}>
+          <PlayCircle size={16} aria-hidden="true" /> Bắt đầu bàn giao
+        </button>
+      )}
       {canSubmitCase(c.status) && (
         <button type="button" className="av-btn is-sm" onClick={() => open('submit')}>
           <Send size={16} aria-hidden="true" /> {c.status === 'Draft' ? 'Gửi thẩm định' : 'Gửi lại thẩm định'}
@@ -153,6 +158,9 @@ export default function ExecutorCaseDetailPage() {
         <Alert variant={c.status === 'Rejected' ? 'error' : 'mock'}>
           <strong>{c.status === 'Rejected' ? 'Người thẩm định đã từ chối:' : 'Người thẩm định yêu cầu bổ sung:'}</strong> {latestReview.comment}
         </Alert>
+      )}
+      {canReleaseCase(c.status) && (
+        <Alert variant="mock">Pháp lý đã duyệt. Bấm <strong>Bắt đầu bàn giao</strong> để mở quyền truy cập tài sản cho người thụ hưởng.</Alert>
       )}
       {isHandoverOpen(c.status) && (
         <Alert variant="mock">
@@ -248,6 +256,21 @@ export default function ExecutorCaseDetailPage() {
         variant="danger"
         maxLength={DECLINE_REASON_MAX}
         validate={validateDeclineReason}
+        error={actionError}
+        loading={busy}
+      />
+      <ReasonModal
+        key={`release-${action === 'release'}`}
+        show={action === 'release'}
+        onHide={close}
+        onSubmit={(note) => run(() => executorApi.releaseCase(c.caseId, note), 'Đã bắt đầu bàn giao. Người thụ hưởng có thể truy cập tài sản.')}
+        title="Bắt đầu bàn giao"
+        subtitle="Mở quyền truy cập tài sản cho người thụ hưởng. Thao tác này không hoàn tác được."
+        label="Ghi chú (không bắt buộc)"
+        placeholder="Ví dụ: Đã thông báo cho người thụ hưởng."
+        confirmLabel="Bắt đầu bàn giao"
+        maxLength={SUBMIT_NOTE_MAX}
+        validate={validateNote}
         error={actionError}
         loading={busy}
       />

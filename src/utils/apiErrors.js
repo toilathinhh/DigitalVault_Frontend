@@ -32,6 +32,11 @@ const BY_CODE = {
   FORBIDDEN: 'Bạn không có quyền thực hiện thao tác này.',
   NOT_FOUND: 'Không tìm thấy dữ liệu yêu cầu. Có thể đã bị xóa hoặc không còn thuộc quyền của bạn.',
   PAYLOAD_TOO_LARGE: 'Tệp tải lên quá lớn. Vui lòng chọn tệp nhỏ hơn.',
+  // Bắt đầu bàn giao & trao đổi trong hồ sơ.
+  HANDOVER_INVALID_STATE: 'Hồ sơ không còn ở trạng thái cho phép thao tác này. Vui lòng tải lại trang.',
+  COOLING_OFF_ACTIVE: 'Hồ sơ đang trong thời gian chờ sau khi duyệt. Vui lòng thử bắt đầu bàn giao sau.',
+  CANNOT_RELEASE: 'Chưa thể bắt đầu bàn giao do hồ sơ chưa đủ điều kiện. Vui lòng kiểm tra tài sản và người thụ hưởng.',
+  CONVERSATION_READ_ONLY: 'Hồ sơ đã đóng trao đổi nên không gửi thêm tin nhắn được.',
   UNSUPPORTED_FILE_TYPE: 'Định dạng tệp không được hỗ trợ. Vui lòng chọn tệp PDF hoặc ảnh.',
   INVALID_GOOGLE_TOKEN: 'Đăng nhập Google không thành công. Vui lòng thử lại.',
   GOOGLE_ACCOUNT_MISMATCH: 'Tài khoản Google này không khớp với tài khoản đã liên kết. Vui lòng chọn đúng tài khoản Google.',

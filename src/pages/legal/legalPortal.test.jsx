@@ -79,10 +79,8 @@ describe('Cổng Người thẩm định – quyết định', () => {
 
     expect(await screen.findByText(/Đã duyệt hồ sơ/)).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Duyệt' })).not.toBeInTheDocument())
-    // Giống BE thật: duyệt xong hệ thống tự mở bàn giao.
-    expect(caseStatus(503)).toBe('In_Progress')
-    await waitFor(() => expect([...document.querySelectorAll('.ex-timeline-title')].map((el) => el.textContent))
-      .toContain('Mở quyền bàn giao cho người thụ hưởng → Đang bàn giao'))
+    // BE dừng ở Đã duyệt; người thi hành bấm "Bắt đầu bàn giao" mới sang Đang bàn giao.
+    expect(caseStatus(503)).toBe('Approved')
   })
 
   it('legalDetail_RejectAndRequestInfo_RequireComment', async () => {
@@ -135,21 +133,21 @@ describe('Cổng Người thẩm định – quyết định', () => {
     expect(await screen.findByText('Chữ ký hợp lệ')).toBeInTheDocument()
   })
 
-  it('legalDetail_VerifySignature_RememberedAfterReopen_ButNotForReuploadedFile', async () => {
+  it('legalDetail_VerifySignature_ShowsLastResultFromBackendAfterReopen', async () => {
     const user = userEvent.setup()
     await openCase(user, 503)
     await user.click(screen.getByRole('button', { name: 'Kiểm tra chữ ký giay-chung-tu.pdf' }))
     await screen.findByText('Chữ ký hợp lệ')
 
-    // Mở lại hồ sơ (như tải lại trang, phiên đăng nhập vẫn còn): kết quả hiện ngay, nút đổi thành "Kiểm tra lại".
+    // Mở lại hồ sơ: BE trả lastSignatureVerification → kết quả hiện ngay, nút đổi thành "Kiểm tra lại".
     cleanup()
     renderApp('/verifier/cases/503')
     expect(await screen.findByText('Chữ ký hợp lệ')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Kiểm tra lại chữ ký giay-chung-tu.pdf' })).toBeInTheDocument()
 
-    // Tệp bị nộp lại (sha256 khác) → không hiện kết quả cũ.
+    // Tệp nộp lại là giấy tờ mới, BE chưa có kết quả → phải kiểm tra lại.
     cleanup()
-    executorDb().cases.find((c) => c.caseId === 503).documents[0].sha256 = 'f'.repeat(64)
+    delete executorDb().cases.find((c) => c.caseId === 503).documents[0].lastSignatureVerification
     renderApp('/verifier/cases/503')
     expect(await screen.findByRole('button', { name: 'Kiểm tra chữ ký giay-chung-tu.pdf' })).toBeInTheDocument()
     expect(screen.queryByText('Chữ ký hợp lệ')).not.toBeInTheDocument()

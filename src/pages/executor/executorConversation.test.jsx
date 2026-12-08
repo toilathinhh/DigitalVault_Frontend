@@ -1,11 +1,21 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { act } from 'react'
+import { describe, expect, it, vi } from 'vitest'
 import { DEMO_PASSWORD } from '../../mocks/db'
 import { executorDb } from '../../mocks/executorDb'
 import { server } from '../../mocks/server'
 import { renderApp } from '../../test/renderApp'
+
+// SignalR không chạy trong test: giữ lại các hàm xử lý để tự phát sự kiện như BE.
+const hub = vi.hoisted(() => ({ handlers: null }))
+vi.mock('../../callapi/conversationHub', () => ({
+  subscribeConversation: (_caseId, handlers) => {
+    hub.handlers = handlers
+    return () => {}
+  },
+}))
 
 const location = () => screen.getByTestId('location').textContent
 
@@ -90,6 +100,45 @@ describe('Trao đổi trong hồ sơ (Người thi hành ↔ Người thẩm đ�
     await within(chat).findByText('Chưa có tin nhắn nào.')
     await user.type(within(chat).getByLabelText('Nội dung tin nhắn'), 'Chị cần thêm giấy tờ gì không ạ?{Enter}')
     await waitFor(() => expect(executorDb().messages.at(-1)).toMatchObject({ caseId: 503, senderId: 2, content: 'Chị cần thêm giấy tờ gì không ạ?' }))
+  })
+
+  it('conversation_Rejected_ReadOnlyLikeBackend', async () => {
+    const user = userEvent.setup()
+    const chat = await openCaseAsExecutor(user, 520)
+    expect(await within(chat).findByText(/Hồ sơ bị từ chối nên tạm khóa trao đổi/)).toBeInTheDocument()
+    expect(within(chat).queryByLabelText('Nội dung tin nhắn')).not.toBeInTheDocument()
+  })
+
+  it('conversation_SendFileWithoutText_SendsMultipartAttachment', async () => {
+    const user = userEvent.setup()
+    const chat = await openCaseAsExecutor(user, 506)
+    const file = new File(['noi dung'], 'bien-ban-ky.pdf', { type: 'application/pdf' })
+    await user.upload(within(chat).getByLabelText('Chọn tệp đính kèm'), file)
+    expect(within(chat).getByRole('button', { name: 'Bỏ tệp bien-ban-ky.pdf' })).toBeInTheDocument()
+
+    await user.click(within(chat).getByRole('button', { name: 'Gửi' }))
+
+    expect(await within(chat).findByRole('button', { name: 'Tải tệp bien-ban-ky.pdf' })).toBeInTheDocument()
+    expect(within(chat).queryByRole('button', { name: 'Bỏ tệp bien-ban-ky.pdf' })).not.toBeInTheDocument()
+    expect(executorDb().messages.at(-1)).toMatchObject({ caseId: 506, messageType: 'Attachment', content: null })
+  })
+
+  it('conversation_RealtimeEvents_ShowNewMessageAndSeenImmediately', async () => {
+    const user = userEvent.setup()
+    const chat = await openCaseAsExecutor(user, 503)
+    await within(chat).findByText('Chưa có tin nhắn nào.')
+    await user.type(within(chat).getByLabelText('Nội dung tin nhắn'), 'Chị xem giúp hồ sơ.{Enter}')
+    await waitFor(() => expect(messageTexts(chat).at(-1)).toMatch(/Chị xem giúp hồ sơ/))
+    expect(messageTexts(chat).at(-1)).not.toMatch(/Đã xem/)
+
+    act(() => hub.handlers.onRead({ readerId: 3, markedCount: 1, readAt: new Date().toISOString() }))
+    expect(messageTexts(chat).at(-1)).toMatch(/Đã xem/)
+
+    act(() => hub.handlers.onMessage({
+      messageId: 777, senderId: 3, senderName: 'Lê Thẩm Định', senderRole: 'LegalVerifier', content: 'Tôi đang xem.',
+      messageType: 'Text', attachment: null, sentAt: new Date().toISOString(), isRead: false, readAt: null,
+    }))
+    expect(within(chat).getByText('Tôi đang xem.')).toBeInTheDocument()
   })
 
   it('conversation_Draft_NotOpenYet', async () => {

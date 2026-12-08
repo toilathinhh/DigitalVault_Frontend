@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw'
 import { executorDb, persistExecutorDb } from '../executorDb'
 import { userFromRequest } from '../helpers'
 import { canChatOnCase } from '../../utils/handoverStatus'
+import { mockAttachment, readMessageInput } from '../multipart'
 
 // Mock GỌN cho tag Legal (+ trao đổi / timeline với vai trò LegalVerifier) theo swagger /api/v1.
 // Dùng CHUNG dữ liệu hồ sơ với mock Executor (executorDb) → người thẩm định quyết định thì cổng Người thi hành
@@ -98,23 +99,12 @@ function decide(request, params, { toStatus, reviewStatus, action, requireCommen
       actorName: user.fullName, reason: comment || null, occurredAt: now,
     })
     c.status = toStatus
-    // Giống BE thật: duyệt xong hệ thống mở quyền cho người thụ hưởng ngay → Đang bàn giao (ReleaseGrants, actor System).
-    let grantsCreated = 0
-    if (toStatus === 'Approved') {
-      grantsCreated = (c.assets ?? []).reduce((n, a) => n + (a.beneficiaries ?? []).length, 0)
-      c.timeline.push({
-        historyId: d.nextHistoryId++, fromStatus: 'Approved', toStatus: 'In_Progress', action: 'ReleaseGrants', actorRole: 'System',
-        actorName: null, reason: 'Beneficiary access grants released upon legal approval.', occurredAt: now,
-      })
-      c.status = 'In_Progress'
-      c.releasedAt = now
-    }
     c.version = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}`
     persistExecutorDb()
     return HttpResponse.json({
       caseId: c.caseId, caseNumber: c.caseNumber, verificationId: review.verificationId, round: review.round,
       verificationStatus: reviewStatus, caseStatus: c.status, vaultStatus: toStatus === 'Approved' ? 'UnderHandover' : 'Active',
-      comment: review.comment, decidedAt: now, releasedAt: c.releasedAt, grantsCreated, version: c.version, signature: signatureFor(review),
+      comment: review.comment, decidedAt: now, releasedAt: c.releasedAt, grantsCreated: 0, version: c.version, signature: signatureFor(review),
     })
   })()
 }
@@ -162,10 +152,13 @@ export const legalHandlers = [
     if (err) return err
     const doc = findCase(params.id)?.documents.find((x) => x.documentId === Number(params.docId))
     if (!doc) return notFound()
-    return HttpResponse.json({
+    // Như BE: lưu lại lần kiểm tra gần nhất trên giấy tờ (HandoverDocumentDto.lastSignatureVerification).
+    doc.lastSignatureVerification = {
       valid: doc.documentId !== 802, signer: 'Ủy ban nhân dân phường (mô phỏng)', algorithm: 'RSA_SHA256',
       verifiedAt: new Date().toISOString(), provider: 'Mock CA',
-    })
+    }
+    persistExecutorDb()
+    return HttpResponse.json(doc.lastSignatureVerification)
   }),
 
   http.post(`${API}/legal/cases/:id/approve`, ({ request, params }) => decide(request, params, {
@@ -214,19 +207,19 @@ export const legalHandlers = [
     if (err) return err
     const c = findCase(params.id)
     if (!c) return notFound()
-    if (!canChatOnCase(c.status)) return forbidden()
-    const body = await request.json().catch(() => ({}))
-    const content = String(body?.content ?? '').trim()
-    if (!content) return problem(400, 'VALIDATION_FAILED', 'One or more validation errors occurred.', { content: ['Required.'] })
+    if (!canChatOnCase(c.status)) return problem(409, 'CONVERSATION_READ_ONLY', 'The conversation is read-only.')
+    const { content, file } = await readMessageInput(request)
+    if (!content && !file) return problem(400, 'VALIDATION_FAILED', 'One or more validation errors occurred.', { content: ['Required.'] })
     const d = executorDb()
     const message = {
       messageId: d.nextMessageId++, caseId: c.caseId, senderId: user.id, senderName: user.fullName, senderRole: 'LegalVerifier',
-      content, messageType: 'Text', attachment: null, sentAt: new Date().toISOString(), isRead: false, readAt: null,
+      content: content || null, messageType: file ? 'Attachment' : 'Text', attachment: file ? mockAttachment(d.nextDocumentId++, file) : null,
+      sentAt: new Date().toISOString(), isRead: false, readAt: null,
     }
     d.messages.push(message)
     persistExecutorDb()
     const { caseId: _c, ...dto } = message
-    return HttpResponse.json(dto)
+    return HttpResponse.json(dto, { status: 201 })
   }),
 
   http.post(`${API}/handover-cases/:id/conversation/read`, ({ request, params }) => {

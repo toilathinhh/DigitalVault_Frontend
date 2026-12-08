@@ -26,6 +26,13 @@ export default defineConfig(({ mode }) => {
             if (/^Bearer\s+mock-/i.test(req.headers.authorization || '') || /\/auth\/refresh-token(?:\?|$)/.test(req.url)) return false
           },
         },
+        // SignalR (chat trong hồ sơ) — cần ws để chuyển tiếp WebSocket.
+        '/hubs': {
+          target: env.VITE_PROXY_TARGET || 'https://digitalvault-api-latest-1.onrender.com',
+          changeOrigin: true,
+          secure: true,
+          ws: true,
+        },
       } : {},
     },
     test: {
