@@ -5,7 +5,7 @@ import AvModal from '../common/AvModal'
 import TextField from '../common/TextField'
 import { translateApiError, translateFieldErrors } from '../../utils/apiErrors'
 import { validateEmail, validateFullName } from '../../utils/validators'
-import { ADMIN_ROLES, EMPTY_PROFILE, PROFESSIONAL_ROLES, roleLabel, toProfileInput, validateMaxCases } from '../../utils/adminUsers'
+import { CREATABLE_ROLES, EMPTY_PROFILE, PROFESSIONAL_ROLES, roleLabel, toProfileInput, validateMaxCases } from '../../utils/adminUsers'
 import ProfileFields from './ProfileFields'
 
 /** Tạo tài khoản mới (POST /admin/users). Cha gắn lại component mỗi lần mở để form sạch. */
@@ -50,7 +50,7 @@ export default function CreateUserModal({ onHide, onCreated }) {
   }
 
   return (
-    <AvModal show onHide={close} title="Tạo tài khoản" subtitle="Cấp tài khoản cho người thi hành, người thẩm định hoặc vai trò khác.">
+    <AvModal show onHide={close} title="Tạo tài khoản" subtitle="Cấp tài khoản cho người thi hành, người thẩm định hoặc quản trị viên.">
       <form onSubmit={submit} noValidate aria-label="Tạo tài khoản">
         <Alert>{error}</Alert>
         <TextField label="Họ và tên" mark="required" value={form.fullName} onChange={set('fullName')} error={errors.fullName} />
@@ -58,8 +58,10 @@ export default function CreateUserModal({ onHide, onCreated }) {
         <div className="av-field">
           <label className="av-label" htmlFor={roleId}>Vai trò</label>
           <select id={roleId} className="av-input" value={form.role} onChange={set('role')}>
-            {ADMIN_ROLES.map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
+            {CREATABLE_ROLES.map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
           </select>
+          {errors.role && <div className="av-error">{errors.role}</div>}
+          <div className="av-muted fs-14 mt-1">Chủ sở hữu và người thụ hưởng tự đăng ký tài khoản.</div>
         </div>
         {professional && <ProfileFields form={profile} onChange={setProfile} error={errors.maxActiveCases} />}
         <div className="av-actions">

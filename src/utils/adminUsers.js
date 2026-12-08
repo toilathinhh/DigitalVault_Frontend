@@ -2,6 +2,11 @@
 import { ROLE_INFO } from './roleRoutes'
 
 export const ADMIN_ROLES = Object.freeze(['Owner', 'Executor', 'LegalVerifier', 'Beneficiary', 'Admin'])
+/**
+ * Vai trò quản trị viên được TẠO tài khoản (BE: "Role must be Executor, LegalVerifier, or Admin").
+ * Chủ sở hữu tự đăng ký; người thụ hưởng là tài khoản đã đăng ký được chủ sở hữu phân bổ.
+ */
+export const CREATABLE_ROLES = Object.freeze(['Executor', 'LegalVerifier', 'Admin'])
 export const roleLabel = (role) => ROLE_INFO[role]?.label ?? role
 
 /** Người thi hành và người thẩm định có hồ sơ chuyên môn (số hồ sơ tối đa, giấy phép…). */
