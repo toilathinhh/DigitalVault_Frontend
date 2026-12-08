@@ -23,7 +23,7 @@ const GROUP_CONFIG = {
   },
   approved: {
     title: 'Pháp lý đã duyệt',
-    subtitle: 'Hồ sơ đã được người thẩm định duyệt, sẵn sàng hoàn tất bàn giao.',
+    subtitle: 'Hồ sơ đã được người thẩm định duyệt. Mở hồ sơ và bấm "Bắt đầu bàn giao".',
     dateLabel: 'Ngày gửi',
     date: (c) => c.releasedAt ?? c.submittedAt ?? c.initiatedAt,
     empty: 'Chưa có hồ sơ nào được duyệt',

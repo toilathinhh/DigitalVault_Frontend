@@ -34,6 +34,9 @@
 .hc-composer { display: flex; flex-direction: column; gap: 8px; }
 .hc-composer-input { height: auto; min-height: 64px; padding: 10px 14px; resize: vertical; line-height: 1.45; }
 .hc-composer-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.hc-composer-foot .ex-counter { margin-left: auto !important; }
+.hc-picked { display: flex; align-items: center; gap: 6px; font-size: 14px; padding: 4px 10px; border: 1px solid var(--av-border); border-radius: var(--av-radius); min-width: 0; }
+.hc-picked .hc-attachment-name { flex: 1; }
 .hc-readonly { padding-top: 4px; border-top: 1px dashed var(--av-border-strong); }
 
 /* ---- Nút chat nổi + khung trao đổi bật lên (trang chi tiết hồ sơ) ---- */

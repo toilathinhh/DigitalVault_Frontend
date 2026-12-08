@@ -12,11 +12,17 @@ export async function listMessages(caseId, { page = 1, pageSize = 20 } = {}) {
 }
 
 /**
- * POST /handover-cases/{id}/conversation/messages → ConversationMessageDto
- * TODO(BE): swagger chưa ghi body. Tạm gửi JSON { content }; nếu BE dùng multipart (Content + File) thì chỉ sửa ở đây.
+ * POST /handover-cases/{id}/conversation/messages → 201 ConversationMessageDto.
+ * Chỉ chữ → JSON { content }; có tệp → multipart (content, file). Lỗi: 409 CONVERSATION_READ_ONLY, 413, 415, 429.
  */
-export async function sendMessage(caseId, content) {
-  const res = await axiosClient.post(`/handover-cases/${caseId}/conversation/messages`, { content })
+export async function sendMessage(caseId, content, file) {
+  let body = { content }
+  if (file) {
+    body = new FormData()
+    if (content) body.append('content', content)
+    body.append('file', file)
+  }
+  const res = await axiosClient.post(`/handover-cases/${caseId}/conversation/messages`, body)
   return res.data
 }
 

@@ -82,12 +82,13 @@ export const canRespondToCase = (status) => status === 'Pending_Executor'
 /** Nộp giấy tờ & gửi thẩm định: bản nháp, hoặc khi người thẩm định trả về. */
 export const canEditEvidence = (status) => ['Draft', 'Additional_Info', 'Rejected'].includes(status)
 export const canSubmitCase = canEditEvidence
+/** Pháp lý đã duyệt → người thi hành bấm "Bắt đầu bàn giao" (POST …/release) để mở quyền cho người thụ hưởng. */
+export const canReleaseCase = (status) => status === 'Approved'
 /**
- * Hồ sơ đang bàn giao: BE THẬT tự hoàn tất khi TẤT CẢ người thụ hưởng xác nhận đã nhận
+ * Đang bàn giao: hồ sơ tự hoàn tất khi TẤT CẢ người thụ hưởng xác nhận đã nhận
  * (POST /beneficiary/inheritances/{grantId}/receipt → CompleteHandover, actor Beneficiary).
- * Người thi hành không bấm hoàn tất (nút đã bỏ; API /executor/cases/{id}/complete chờ BE xác nhận còn dùng không).
  */
-export const isHandoverOpen = (status) => ['Approved', 'In_Progress'].includes(status)
+export const isHandoverOpen = (status) => status === 'In_Progress'
 const RECEIVED = ['Received', 'Completed']
 /** Đếm người thụ hưởng đã xác nhận nhận tài sản (mỗi phân bổ tài sản tính một lượt). */
 export function receiptProgress(assets) {
@@ -96,16 +97,18 @@ export function receiptProgress(assets) {
 }
 
 /**
- * Trao đổi Người thi hành ↔ Người thẩm định trong suốt quá trình bàn giao (nghĩa rộng): từ khi hồ sơ được gửi
- * thẩm định tới trước khi kết thúc. Bản nháp / chờ tiếp nhận (chưa có người thẩm định) và hồ sơ đã kết thúc → chỉ xem.
- * TODO(BE): xác nhận API gửi tin nhắn cho phép ở những trạng thái nào.
+ * Trao đổi Người thi hành ↔ Người thẩm định trong suốt quá trình bàn giao. BE khóa gửi tin (409
+ * CONVERSATION_READ_ONLY) khi hồ sơ đã kết thúc: Completed, Rejected, Declined, Cancelled. Xem lại thì luôn được.
+ * Bản nháp / chờ tiếp nhận: chưa có người thẩm định nên FE cũng chưa mở.
  */
-export const CHAT_OPEN_STATUSES = Object.freeze(['Pending_Legal', 'Additional_Info', 'Rejected', 'Approved', 'In_Progress'])
+export const CHAT_OPEN_STATUSES = Object.freeze(['Pending_Legal', 'Additional_Info', 'Approved', 'In_Progress'])
 export const canChatOnCase = (status) => CHAT_OPEN_STATUSES.includes(status)
 /** Câu giải thích khi khung chat chỉ cho xem. */
-export const chatClosedReason = (status) => (['Draft', 'Pending_Executor'].includes(status)
-  ? 'Trao đổi sẽ mở khi hồ sơ được gửi thẩm định.'
-  : 'Hồ sơ đã kết thúc nên không gửi thêm tin nhắn. Bạn vẫn xem lại được tin nhắn cũ.')
+export const chatClosedReason = (status) => {
+  if (['Draft', 'Pending_Executor'].includes(status)) return 'Trao đổi sẽ mở khi hồ sơ được gửi thẩm định.'
+  if (status === 'Rejected') return 'Hồ sơ bị từ chối nên tạm khóa trao đổi. Trao đổi mở lại khi hồ sơ được gửi thẩm định lại.'
+  return 'Hồ sơ đã kết thúc nên không gửi thêm tin nhắn. Bạn vẫn xem lại được tin nhắn cũ.'
+}
 /** Giới hạn độ dài tin nhắn phía FE (BE chưa ghi trong swagger, BE kiểm tra lại). */
 export const CONVERSATION_MESSAGE_MAX = 2000
 

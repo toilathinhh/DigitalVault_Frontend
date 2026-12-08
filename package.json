@@ -12,6 +12,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@microsoft/signalr": "^11.0.0",
     "axios": "^1.21.1",
     "bootstrap": "^5.3.9",
     "lucide-react": "^1.84.0",

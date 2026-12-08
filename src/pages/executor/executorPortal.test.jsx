@@ -212,19 +212,39 @@ describe('Cổng Người thi hành – chi tiết hồ sơ', () => {
     expect(screen.getByText('Vui lòng chọn tệp.')).toBeInTheDocument()
   })
 
-  it('executorDetail_Approved_NoCompleteButton_ShowsReceiptProgress', async () => {
+  it('executorDetail_Approved_StartHandover_MovesToInProgress', async () => {
     const user = userEvent.setup()
     await loginAsExecutor(user)
     await user.click(screen.getByRole('link', { name: /Pháp lý đã duyệt/ }))
     await user.click(within(await screen.findByRole('table', { name: 'Pháp lý đã duyệt' })).getByText('HS-2026-005'))
     await screen.findByRole('heading', { name: 'Hồ sơ HS-2026-005' })
-    // Đã duyệt → không còn ô nộp giấy tờ.
+    // Đã duyệt → không còn ô nộp giấy tờ, chưa có tiến độ nhận.
     expect(screen.queryByLabelText('Giấy chứng tử')).not.toBeInTheDocument()
+    expect(screen.queryByText(/đã nhận/)).not.toBeInTheDocument()
 
-    // Người thi hành không tự hoàn tất: hồ sơ tự hoàn tất khi mọi người thụ hưởng xác nhận đã nhận.
+    await user.click(screen.getByRole('button', { name: 'Bắt đầu bàn giao' }))
+    const dialog = await screen.findByRole('dialog', { name: /Bắt đầu bàn giao/ })
+    await user.click(within(dialog).getByRole('button', { name: 'Bắt đầu bàn giao' }))
+
+    expect(await screen.findByText(/Đã bắt đầu bàn giao/)).toBeInTheDocument()
+    // Đang bàn giao: hồ sơ tự hoàn tất khi người thụ hưởng xác nhận, người thi hành không bấm hoàn tất.
+    expect(await screen.findByText('đã nhận 0/3')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Hoàn tất bàn giao/ })).not.toBeInTheDocument()
-    expect(screen.getByText(/Hồ sơ sẽ tự hoàn tất khi tất cả người thụ hưởng xác nhận đã nhận tài sản/)).toBeInTheDocument()
-    expect(screen.getByText('đã nhận 0/3')).toBeInTheDocument()
+    expect(executorDb().cases.find((c) => c.caseId === 505).status).toBe('In_Progress')
+  })
+
+  it('executorDetail_StartHandover_CoolingOff_ShowsMessage', async () => {
+    server.use(http.post('*/api/v1/executor/cases/:id/release', () => HttpResponse.json(
+      { status: 409, title: 'Conflict', code: 'COOLING_OFF_ACTIVE' },
+      { status: 409 },
+    )))
+    const user = userEvent.setup()
+    await loginAsExecutor(user)
+    renderApp('/executor/cases/505')
+    await user.click(await screen.findByRole('button', { name: 'Bắt đầu bàn giao' }))
+    const dialog = await screen.findByRole('dialog', { name: /Bắt đầu bàn giao/ })
+    await user.click(within(dialog).getByRole('button', { name: 'Bắt đầu bàn giao' }))
+    expect(await within(dialog).findByText(/đang trong thời gian chờ/)).toBeInTheDocument()
   })
 
   it('executorDetail_OtherExecutorsCase_NotFound', async () => {

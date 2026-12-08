@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Download, MessagesSquare, Paperclip, RotateCcw, Send, X } from 'lucide-react'
 import * as conversationApi from '../../callapi/conversationApi'
+import { subscribeConversation } from '../../callapi/conversationHub'
 import { useAuth } from '../../hooks/useAuth'
 import { translateApiError } from '../../utils/apiErrors'
 import { formatDateTime, formatFileSize } from '../../utils/formatters'
@@ -10,7 +11,8 @@ import Alert from '../common/Alert'
 import '../../styles/handover.css'
 
 const PAGE_SIZE = 20
-const POLL_MS = 20000
+const POLL_MS = 20000 // chưa nối được SignalR
+const LIVE_POLL_MS = 60000 // đã nối SignalR → chỉ hỏi lại để dự phòng
 
 /** Gộp tin mới vào danh sách (bỏ trùng theo messageId), sắp cũ → mới để hiển thị như khung chat. */
 function mergeMessages(current, incoming) {
@@ -22,7 +24,7 @@ function mergeMessages(current, incoming) {
 /**
  * Trao đổi trong hồ sơ bàn giao giữa Người thi hành và Người thẩm định (dùng chung cho cổng Executor / Legal).
  * Gửi được từ khi hồ sơ gửi thẩm định tới trước khi kết thúc (`canChatOnCase`); trạng thái khác chỉ xem lại.
- * BE không có kết nối thời gian thực → tự tải lại mỗi 20 giây khi tab đang mở.
+ * Tin mới đến tức thì qua SignalR; vẫn hỏi lại định kỳ khi tab đang mở để dự phòng lúc mất kết nối.
  * `active` = khung đang được xem: chỉ khi đó mới đánh dấu đã đọc, cuộn xuống tin mới và đặt con trỏ vào ô nhập.
  * Khung đóng vẫn tự tải lại để báo số tin chưa đọc qua `onUnreadChange`.
  * @param {{ caseId: number, status: string, downloadAttachment: (documentId: number) => Promise<Blob>,
@@ -48,6 +50,9 @@ export default function CaseConversation({ caseId, status, downloadAttachment, a
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState('')
   const [downloadingId, setDownloadingId] = useState(null)
+  const [file, setFile] = useState(null)
+  const [live, setLive] = useState(false)
+  const fileRef = useRef(null)
 
   const canSend = canChatOnCase(status)
   const isMine = (m) => isMineStatic(m, user)
@@ -68,16 +73,28 @@ export default function CaseConversation({ caseId, status, downloadAttachment, a
   }, [caseId])
 
   useEffect(() => {
-    // Lần tải đầu; sau đó tự cập nhật khi tab đang hiển thị.
     const first = setTimeout(loadLatest, 0)
+    return () => clearTimeout(first)
+  }, [loadLatest])
+
+  // Hỏi lại định kỳ khi tab đang hiển thị (thưa hơn khi đã có SignalR).
+  useEffect(() => {
     const timer = setInterval(() => {
       if (document.visibilityState === 'visible') loadLatest()
-    }, POLL_MS)
-    return () => {
-      clearTimeout(first)
-      clearInterval(timer)
-    }
-  }, [loadLatest])
+    }, live ? LIVE_POLL_MS : POLL_MS)
+    return () => clearInterval(timer)
+  }, [loadLatest, live])
+
+  // Nhận tin mới / trạng thái đã đọc tức thì.
+  useEffect(() => subscribeConversation(caseId, {
+    onMessage: (message) => setMessages((cur) => mergeMessages(cur, [message])),
+    onRead: ({ readerId, readAt }) => {
+      if (readerId === user?.userId) return
+      setMessages((cur) => cur.map((m) => (isMineStatic(m, user) && !m.isRead ? { ...m, isRead: true, readAt } : m)))
+    },
+    onStale: loadLatest,
+    onLiveChange: setLive,
+  }), [caseId, user, loadLatest])
 
   const unreadCount = messages.filter((m) => !isMineStatic(m, user) && !m.isRead).length
   useEffect(() => {
@@ -141,15 +158,16 @@ export default function CaseConversation({ caseId, status, downloadAttachment, a
 
   const send = async () => {
     const content = draft.trim()
-    if (!content || tooLong || sending) return
+    if ((!content && !file) || tooLong || sending) return
     setSending(true)
     setSendError('')
     try {
-      const sent = await conversationApi.sendMessage(caseId, content)
+      const sent = await conversationApi.sendMessage(caseId, content, file)
       stickToBottom.current = true
       if (sent?.messageId != null) setMessages((cur) => mergeMessages(cur, [sent]))
       setTotalCount((t) => t + 1)
       setDraft('')
+      setFile(null)
     } catch (err) {
       setSendError(translateApiError(err)) // giữ nguyên nội dung để gửi lại
     } finally {
@@ -276,11 +294,36 @@ export default function CaseConversation({ caseId, status, downloadAttachment, a
             disabled={sending}
             aria-invalid={tooLong || undefined}
           />
+          {file && (
+            <div className="hc-picked">
+              <Paperclip size={14} aria-hidden="true" />
+              <span className="hc-attachment-name">{file.name}</span>
+              <span className="av-muted">{formatFileSize(file.size)}</span>
+              <button type="button" className="hc-icon-btn" onClick={() => setFile(null)} aria-label={`Bỏ tệp ${file.name}`} disabled={sending}>
+                <X size={14} aria-hidden="true" />
+              </button>
+            </div>
+          )}
+          <input
+            ref={fileRef}
+            type="file"
+            className="visually-hidden"
+            aria-label="Chọn tệp đính kèm"
+            tabIndex={-1}
+            onChange={(e) => {
+              setFile(e.target.files?.[0] ?? null)
+              if (sendError) setSendError('')
+              e.target.value = '' // chọn lại cùng tệp vẫn nhận
+            }}
+          />
           <div className="hc-composer-foot">
+            <button type="button" className="hc-icon-btn" onClick={() => fileRef.current?.click()} aria-label="Đính kèm tệp" title="Đính kèm tệp" disabled={sending}>
+              <Paperclip size={18} aria-hidden="true" />
+            </button>
             <span className={`ex-counter m-0 ${tooLong ? 'text-danger' : ''}`.trim()}>
               {draft.length}/{CONVERSATION_MESSAGE_MAX}
             </span>
-            <button type="submit" className="av-btn is-sm" disabled={sending || !draft.trim() || tooLong}>
+            <button type="submit" className="av-btn is-sm" disabled={sending || (!draft.trim() && !file) || tooLong}>
               <Send size={14} aria-hidden="true" /> {sending ? 'Đang gửi...' : 'Gửi'}
             </button>
           </div>
