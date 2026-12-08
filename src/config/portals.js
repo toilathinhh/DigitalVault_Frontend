@@ -1,7 +1,7 @@
 import {
   Activity, Archive, BadgeCheck, Bell, CircleCheck, Clock, CreditCard, FileText, FileX, Gavel, Gift,
   HeartPulse, History, Inbox, KeyRound, LayoutDashboard, Loader, Lock, Package, Plug, Receipt,
-  ScrollText, Settings, ShieldCheck, ShieldHalf, UserCheck, UserCog, Users, Wallet,
+  ScrollText, Settings, ShieldAlert, ShieldCheck, ShieldHalf, UserCheck, UserCog, Users, Wallet,
 } from 'lucide-react'
 
 /**
@@ -105,6 +105,7 @@ export const PORTALS = {
         items: [
           { path: 'plans', label: 'Gói & thanh toán', icon: CreditCard },
           { path: 'subscriptions', label: 'Đăng ký gói', icon: Package },
+          { path: 'security-alerts', label: 'Cảnh báo bảo mật', icon: ShieldAlert },
           { path: 'audit-logs', label: 'Nhật ký kiểm toán', icon: ShieldCheck },
           { path: 'integrations', label: 'Tích hợp dịch vụ', icon: Plug },
           { path: 'settings', label: 'Cấu hình tham số', icon: Settings },

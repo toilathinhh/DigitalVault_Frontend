@@ -1,0 +1,171 @@
+/* Cổng Quản trị — Cảnh báo bảo mật, Tích hợp dịch vụ & Nhật ký kiểm toán (tiền tố adm-*). */
+
+.adm-integration-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+}
+
+.adm-integration-card {
+  background: var(--av-surface);
+  border: 1px solid var(--av-border);
+  border-radius: var(--av-radius-lg);
+  padding: 22px;
+  box-shadow: var(--av-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.adm-integration-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.adm-integration-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--av-text);
+  margin: 0 0 6px;
+}
+
+.adm-code-chip {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--av-bg);
+  border: 1px solid var(--av-border);
+  font-family: var(--av-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--av-text-soft);
+}
+
+.adm-integration-meta {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--av-bg);
+  border: 1px solid var(--av-border);
+  font-size: 14px;
+}
+
+.adm-integration-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.adm-integration-actions {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.adm-check-result {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--av-border);
+  font-size: 14px;
+  display: grid;
+  gap: 4px;
+}
+
+.adm-check-result.is-healthy {
+  background: var(--av-green-bg);
+  border-color: var(--av-green-border);
+  color: var(--av-green);
+}
+
+.adm-check-result.is-unhealthy {
+  background: var(--av-red-bg);
+  border-color: var(--av-red-border);
+  color: var(--av-red);
+}
+
+.adm-filter-panel {
+  background: var(--av-surface);
+  border: 1px solid var(--av-border);
+  border-radius: var(--av-radius-lg);
+  padding: 18px 20px;
+  box-shadow: var(--av-shadow);
+  margin-bottom: 18px;
+}
+
+.adm-filter-grid {
+  display: grid;
+  gap: 12px 14px;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+}
+
+.adm-filter-grid .av-field {
+  margin-bottom: 0;
+}
+
+.adm-filter-grid .av-input {
+  height: 42px;
+  font-size: 15px;
+}
+
+.adm-filter-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--av-border);
+}
+
+.adm-kv-grid {
+  display: grid;
+  gap: 12px 16px;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  margin-bottom: 16px;
+}
+
+.adm-kv-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--av-bg);
+  border: 1px solid var(--av-border);
+}
+
+.adm-kv-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--av-text-faint);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.adm-kv-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--av-text);
+  word-break: break-word;
+}
+
+.adm-detail-box {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--av-bg);
+  border: 1px solid var(--av-border);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--av-text);
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin-bottom: 16px;
+}
