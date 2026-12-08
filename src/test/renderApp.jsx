@@ -2,6 +2,7 @@ import { render } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import App from '../App'
 import { AuthProvider } from '../contexts/AuthContext'
+import SeasonalEffectProvider from '../contexts/SeasonalEffectProvider'
 
 function LocationProbe() {
   const location = useLocation()
@@ -13,7 +14,7 @@ export function renderApp(path = '/') {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <AuthProvider>
-        <App />
+        <SeasonalEffectProvider><App /></SeasonalEffectProvider>
         <LocationProbe />
       </AuthProvider>
     </MemoryRouter>,

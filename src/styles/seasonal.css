@@ -1,0 +1,81 @@
+/* One decorative stacking context below application menus, backdrops and dialogs. */
+.av-christmas {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+  contain: strict;
+}
+.av-snowfield, .av-winter-ambient { position: absolute; inset: 0; }
+.av-snowflake {
+  position: absolute;
+  top: -12px;
+  width: var(--snow-size);
+  height: var(--snow-size);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23456f97' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round' d='M12 2v20m-8.66-5 17.32-10m0 10L3.34 7M8.5 4l3.5 3.5L15.5 4m-7 16 3.5-3.5 3.5 3.5M4 11l4.8-1.3L7.5 5m12.5 8-4.8 1.3 1.3 4.7m3.5-8-4.8-1.3L16.5 5M4 13l4.8 1.3L7.5 19'/%3E%3C/svg%3E") center / contain no-repeat;
+  will-change: transform, opacity;
+  animation: av-seasonal-fall var(--snow-duration) var(--snow-delay) linear infinite;
+}
+
+
+@keyframes av-seasonal-fall {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0; }
+  9%, 91% { opacity: var(--snow-opacity); }
+  52% { transform: translate3d(var(--snow-drift), 52dvh, 0) rotate(calc(var(--snow-spin) / 2)); }
+  100% { transform: translate3d(calc(var(--snow-drift) * .35), calc(100dvh + 24px), 0) rotate(var(--snow-spin)); opacity: 0; }
+}
+.av-winter-ambient {
+  --winter-gold: .20;
+  --winter-frost: .24;
+  background:
+    radial-gradient(ellipse 68% 145px at 50% 0%, rgb(250 189 91 / var(--winter-gold)), transparent),
+    radial-gradient(ellipse 140px 115px at 0% 100%, rgb(159 193 223 / var(--winter-frost)), transparent),
+    radial-gradient(ellipse 140px 115px at 100% 100%, rgb(159 193 223 / var(--winter-frost)), transparent);
+}
+.av-christmas[data-level="full"] .av-winter-ambient { --winter-gold: .31; --winter-frost: .36; }
+.av-winter-glint {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  background: #b77a26;
+  clip-path: polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%);
+  animation: av-winter-twinkle 12s ease-in-out infinite;
+}
+@keyframes av-winter-twinkle {
+  0%, 23%, 52%, 100% { opacity: .16; transform: scale(.68); }
+  35% { opacity: .77; transform: scale(1.15); }
+}
+.av-seasonal-toggle {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  position: relative;
+  color: inherit;
+}
+.av-seasonal-toggle svg { position: absolute; inset-inline-start: 7px; pointer-events: none; }
+.av-seasonal-toggle select {
+  padding: 6px 4px 6px 23px;
+  font: inherit;
+  font-size: 12px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--av-border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.av-seasonal-toggle option { background: var(--av-surface); color: var(--av-text); }
+.av-seasonal-portal { display: flex; justify-content: flex-end; padding: 4px 16px 8px; }
+@media (max-width: 991.98px) { .av-seasonal-portal { display: none; } }
+@media (max-width: 575.98px) {
+  .av-seasonal-toggle select { width: 84px; font-size: 11px; padding-inline-start: 20px; }
+  .av-seasonal-toggle svg { width: 12px; inset-inline-start: 5px; }
+  .av-christmas[data-level="light"] .av-snowflake:nth-child(n+17),
+  .av-christmas[data-level="festive"] .av-snowflake:nth-child(n+33),
+  .av-christmas[data-level="full"] .av-snowflake:nth-child(n+39),
+  .av-winter-glint:nth-child(n+5) { display: none; animation: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .av-christmas { display: none; }
+  .av-snowflake, .av-winter-glint { animation: none; }
+}

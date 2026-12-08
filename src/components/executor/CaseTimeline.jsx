@@ -5,7 +5,7 @@ import { actorRoleLabel, caseStatusMeta, timelineActionLabel } from '../../utils
  * Dòng thời gian hồ sơ (CaseTimelineEntryDto[]), mới nhất ở trên.
  * Nhiều mốc có thể trùng giờ (vd duyệt pháp lý → hệ thống mở bàn giao ngay) → xếp phụ theo historyId.
  */
-export default function CaseTimeline({ entries }) {
+export default function CaseTimeline({ entries, statusMeta = caseStatusMeta }) {
   const list = [...entries].sort((a, b) => (new Date(b.occurredAt) - new Date(a.occurredAt)) || ((b.historyId ?? 0) - (a.historyId ?? 0)))
   return (
     <section className="av-panel" aria-labelledby="ex-timeline-title">
@@ -19,7 +19,7 @@ export default function CaseTimeline({ entries }) {
               <div className="ex-timeline-title">
                 {timelineActionLabel(e.action)}
                 {e.fromStatus && e.fromStatus !== e.toStatus && (
-                  <span className="av-muted fw-normal"> → {caseStatusMeta(e.toStatus).label}</span>
+                  <span className="av-muted fw-normal"> → {statusMeta(e.toStatus).label}</span>
                 )}
               </div>
               <div className="ex-timeline-meta">

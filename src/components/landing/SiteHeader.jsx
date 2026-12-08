@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import Logo from '../common/Logo'
+import SeasonalToggle from '../common/SeasonalToggle'
 
 const SECTIONS = [
   { id: 'cach-hoat-dong', label: 'Cách hoạt động' },
@@ -25,6 +26,7 @@ export default function SiteHeader({ onLanding = false }) {
             : <Link key={id} to={{ pathname: '/', hash: `#${id}` }}>{label}</Link>))}
         </nav>
         <div className="av-nav-actions">
+          <SeasonalToggle />
           <Link className="av-ghost-btn is-sm" to="/login">Đăng nhập</Link>
           <Link className="av-btn is-sm" to="/register">Tạo tài khoản</Link>
         </div>

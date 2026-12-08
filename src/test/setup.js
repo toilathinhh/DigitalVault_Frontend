@@ -6,6 +6,7 @@ import { resetExecutorDb } from '../mocks/executorDb'
 import { installGoogleStub } from './googleStub'
 import { server } from '../mocks/server'
 import { webcrypto } from 'node:crypto'
+import { resetAdminWorkflowDb } from '../mocks/adminWorkflowDb'
 
 // jsdom lacks SubtleCrypto; use the actual platform implementation for mock verifier tests.
 if (!crypto.subtle) Object.defineProperty(crypto, 'subtle', { value: webcrypto.subtle, configurable: true })
@@ -13,6 +14,7 @@ if (!crypto.subtle) Object.defineProperty(crypto, 'subtle', { value: webcrypto.s
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
 beforeEach(() => {
   resetDb()
+  resetAdminWorkflowDb()
   resetExecutorDb()
   installGoogleStub()
   window.sessionStorage.clear()

@@ -5,6 +5,7 @@ import 'bootstrap/dist/css/bootstrap.min.css'
 import './index.css'
 import App from './App'
 import { AuthProvider } from './contexts/AuthContext'
+import SeasonalEffectProvider from './contexts/SeasonalEffectProvider'
 import { USE_MOCK } from './utils/env'
 
 async function enableMocking() {
@@ -23,7 +24,7 @@ enableMocking().then(() => {
     <StrictMode>
       <BrowserRouter>
         <AuthProvider>
-          <App />
+          <SeasonalEffectProvider><App /></SeasonalEffectProvider>
         </AuthProvider>
       </BrowserRouter>
     </StrictMode>,
