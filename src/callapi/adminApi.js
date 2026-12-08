@@ -74,3 +74,58 @@ export async function getRbacMatrix() {
   const res = await axiosClient.get('/admin/rbac-matrix')
   return res.data
 }
+
+// Hồ sơ bàn giao — chỉ dùng phạm vi Admin, không thay bằng API của vai trò khác.
+export async function listHandoverCases({ status, page, pageSize } = {}, signal) {
+  return (await axiosClient.get('/admin/handover-cases', { signal, params: {
+    ...(status ? { Status: status } : {}), ...(page ? { Page: page } : {}), ...(pageSize ? { PageSize: pageSize } : {}),
+  } })).data
+}
+
+export async function getHandoverCase(caseId, signal) {
+  return (await axiosClient.get(`/admin/handover-cases/${caseId}`, { signal })).data
+}
+
+export async function reassignExecutor(caseId, { executorUserId, reason }) {
+  return (await axiosClient.post(`/admin/handover-cases/${caseId}/reassign-executor`, { executorUserId, reason })).data
+}
+
+export async function reassignVerifier(caseId, reason) {
+  return (await axiosClient.post(`/admin/handover-cases/${caseId}/reassign-verifier`, { reason })).data
+}
+
+export async function cancelHandoverCase(caseId, reason) {
+  return (await axiosClient.post(`/admin/handover-cases/${caseId}/cancel`, { reason })).data
+}
+
+export async function listSettings(signal) {
+  return (await axiosClient.get('/admin/settings', { signal })).data
+}
+
+export async function updateSetting(key, value) {
+  return (await axiosClient.put(`/admin/settings/${encodeURIComponent(key)}`, { value })).data
+}
+
+export async function getEncryptionPolicy(signal) {
+  return (await axiosClient.get('/admin/settings/encryption', { signal })).data
+}
+
+export async function updateEncryptionPolicy(dto) {
+  return (await axiosClient.put('/admin/settings/encryption', dto)).data
+}
+
+export async function getBackupPolicy(signal) {
+  return (await axiosClient.get('/admin/settings/backup', { signal })).data
+}
+
+export async function updateBackupPolicy(dto) {
+  return (await axiosClient.put('/admin/settings/backup', dto)).data
+}
+
+export async function getDeadManSwitchPolicy(signal) {
+  return (await axiosClient.get('/admin/settings/dead-man-switch', { signal })).data
+}
+
+export async function updateDeadManSwitchPolicy(dto) {
+  return (await axiosClient.put('/admin/settings/dead-man-switch', dto)).data
+}

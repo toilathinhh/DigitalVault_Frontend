@@ -65,3 +65,21 @@ Các giới hạn hiện tại:
 - TOTP/OTP, file encryption, quyền sở hữu và workflow concurrency thật cần kiểm tra trên dữ liệu test được phép.
 
 Không cần IntelliJ configuration, tài liệu học cá nhân, backend snapshots hoặc browser artifacts để clone, test, build và phát triển dự án.
+
+## Admin: hồ sơ bàn giao, cấu hình và hiệu ứng Giáng sinh
+
+Phát triển kế thừa `feat/admin-portal` của Lead (nền `2c8dcbc`). Các trang mới là `/admin/handovers`, `/admin/handovers/:caseId` và `/admin/settings`; gọi đủ 13 operations Admin qua `adminApi.js`, dùng chung Axios/auth/layout/UI. Các thao tác nhạy cảm cần lý do hoặc confirmation, không optimistic update hay tự lặp sau lỗi nghiệp vụ/timeout. Response rỗng, timeout/gateway hoặc conflict yêu cầu kiểm tra trạng thái mới trước khi gửi lại.
+
+Trang cấu hình có bốn nhóm; scalar lưu riêng từng khóa và giữ draft của khóa khác. JSON policy được sửa trong editor chuyên biệt. Rời route sẽ bỏ draft chưa lưu; đổi tab/hủy/reload có cảnh báo phù hợp. Việc lưu policy không xác nhận đã xoay khóa, chạy backup hoặc thay đổi thời gian chờ runtime. Danh tính Legal Verifier hiện tại chưa có trong Admin DTO.
+
+Christmas Mode mặc định tắt. Bộ chọn bông tuyết ở header public/auth, khu tiện ích sidebar desktop và topbar mobile có bốn mức Tắt, Tuyết nhẹ, Lễ hội và Rực rỡ. Preference lưu ở `aeterna.christmas.enabled`; lựa chọn Bật cũ được chuyển thành Lễ hội. Storage bị chặn vẫn dùng được trong tab. Chế độ reduced motion hoặc tắt sẽ gỡ particles, không có timer/rAF nền. Không cài dependency hoặc thêm API/database.
+
+Mock Admin dùng fixture độc lập trong bộ nhớ; hard reload khởi tạo lại dữ liệu mẫu. Đây không phải dữ liệu backend thật. Real Admin business/API/runtime testing vẫn BLOCKED khi chưa có tài khoản và môi trường test được phép. Không dùng demo credentials lên deployment thật.
+
+Máy có checkout lịch sử trong `.idea` cần chạy test với exclusion để không quét nhầm bản sao:
+
+```powershell
+npm run test -- --exclude '**/.idea/**' --exclude '**/docs/**'
+```
+
+Không loại trừ test trong `src`. Clone sạch chạy trực tiếp `npm run test`.
