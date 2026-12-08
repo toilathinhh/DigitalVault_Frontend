@@ -13,6 +13,7 @@ import LoginPage from './pages/auth/LoginPage'
 import RegisterPage from './pages/auth/RegisterPage'
 import OwnerWorkspace from './components/owner/OwnerWorkspace'
 import { ownerPages, ownerExtraRoutes } from './pages/owner/ownerPages'
+import AccountSettingsPage from './pages/common/AccountSettingsPage'
 import NotificationsPage from './pages/common/NotificationsPage'
 import PlaceholderPage from './pages/common/PlaceholderPage'
 import BeneficiaryAssetDetailPage from './pages/beneficiary/BeneficiaryAssetDetailPage'
@@ -92,6 +93,7 @@ export default function App() {
             {(EXTRA_ROUTES[role] ?? []).map((route) => (
               <Route key={route.path} path={route.path} element={route.element} />
             ))}
+            <Route path="account" element={<AccountSettingsPage />} />
             <Route path="*" element={<Navigate to={home} replace />} />
           </Route>
         )

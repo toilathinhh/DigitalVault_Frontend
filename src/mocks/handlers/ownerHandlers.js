@@ -158,7 +158,46 @@ export const ownerHandlers = [http.all('*/api/v1/*', async ({ request }) => {
       return json({ events: [{ id: 'open', label: 'Hệ thống mở yêu cầu xem xét', occurredAt: record.createdAt }, { id: 'current', label: record.status, occurredAt: record.createdAt }] })
     }
     if (parts[0] === 'owner' && parts[1] === 'handover-cases') fail(403, 'Chưa có contract step-up Owner. Không thể dừng hồ sơ.', 'OWNER_STEP_UP_REQUIRED')
-    if (parts.join('/') === 'me/activity') return json(page(store.events.filter(e => e.ownerId === user.id).map(({ ownerId: _owner, ...event }) => event), url))
+    if (parts.join('/') === 'me/activity') {
+      const ownEvents = store.events
+        .filter(e => e.ownerId === user.id)
+        .map(({ ownerId: _owner, ...event }) => ({
+          ...event,
+          timestamp: event.timestamp || event.occurredAt,
+          result: event.result || event.outcome || 'Success',
+          ipAddress: event.ipAddress || '14.232.180.42',
+        }))
+      if (ownEvents.length === 0 && !user.roles.includes('Owner')) {
+        const nowMs = Date.now()
+        return json(page([
+          {
+            id: `act-${user.id}-1`,
+            action: 'Đăng nhập vào hệ thống',
+            entityType: 'Session',
+            entityId: user.id,
+            resourceName: user.email,
+            occurredAt: new Date(nowMs - 15 * 60000).toISOString(),
+            timestamp: new Date(nowMs - 15 * 60000).toISOString(),
+            outcome: 'Success',
+            result: 'Success',
+            ipAddress: '14.232.180.42',
+          },
+          {
+            id: `act-${user.id}-2`,
+            action: 'Xem danh sách thông báo',
+            entityType: 'Notification',
+            entityId: null,
+            resourceName: 'Hộp thư thông báo',
+            occurredAt: new Date(nowMs - 90 * 60000).toISOString(),
+            timestamp: new Date(nowMs - 90 * 60000).toISOString(),
+            outcome: 'Success',
+            result: 'Success',
+            ipAddress: '14.232.180.42',
+          },
+        ], url))
+      }
+      return json(page(ownEvents, url))
+    }
     if (parts[0] === 'owner' && parts[1] === 'executors') {
       const vault = vaultFor(url.searchParams.get('vaultId'), user); return json(page(eligible(vault).filter(row => row.fullName.toLocaleLowerCase('vi-VN').includes((url.searchParams.get('search') || '').toLocaleLowerCase('vi-VN'))), url))
     }

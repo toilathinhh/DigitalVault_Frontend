@@ -862,3 +862,143 @@ select.av-input { padding-right: 36px; }
   .av-kv-list { grid-template-columns: 1fr; }
   .av-stage-bar { grid-template-columns: 1fr; }
 }
+
+/* ---------- Tài khoản, Bảo mật (2FA/QR), Phiên & Nhật ký cá nhân dùng chung ---------- */
+.av-user-link {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px;
+  padding: 6px 8px; margin: -6px -4px -6px -8px; border-radius: 14px;
+  text-decoration: none; color: inherit; transition: background .15s, color .15s;
+}
+.av-user-link:hover { background: var(--av-hover); color: var(--av-text); }
+.av-user-link.active { background: var(--av-primary-tint); color: var(--av-text); }
+.av-user-gear { flex: none; color: var(--av-text-faint); transition: color .15s; }
+.av-user-link:hover .av-user-gear,
+.av-user-link.active .av-user-gear { color: var(--av-text); }
+
+.av-tab-count {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
+  background: var(--av-primary-tint); color: var(--av-text); font-size: 12px; font-weight: 700;
+}
+.av-filter-tab.is-active .av-tab-count { background: rgba(255, 255, 255, .2); color: #fff; }
+
+.av-account-grid {
+  display: grid; gap: 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start;
+}
+.av-account-identity {
+  display: flex; align-items: center; gap: 16px; padding-bottom: 20px; margin-bottom: 20px;
+  border-bottom: 1px solid var(--av-border);
+}
+.av-account-avatar {
+  flex: none; width: 56px; height: 56px; border-radius: 50%;
+  background: var(--av-primary); color: #fff;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 22px; font-weight: 700;
+}
+.av-account-identity-meta { min-width: 0; flex: 1; }
+
+.av-section-header-row {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 14px; flex-wrap: wrap; margin-bottom: 20px;
+}
+
+.av-2fa-summary {
+  display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 16px 18px; border-radius: 16px; background: var(--av-bg);
+  border: 1px solid var(--av-border); margin-bottom: 20px;
+}
+.av-2fa-summary-item { display: flex; flex-direction: column; gap: 4px; }
+
+.av-2fa-methods { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.av-2fa-method-card {
+  display: flex; gap: 14px; align-items: flex-start; padding: 20px;
+  border-radius: 16px; border: 1px solid var(--av-border); background: var(--av-bg);
+}
+.av-2fa-method-icon {
+  flex: none; width: 42px; height: 42px; border-radius: 12px;
+  background: var(--av-surface); border: 1px solid var(--av-border);
+  display: inline-flex; align-items: center; justify-content: center; color: var(--av-text);
+}
+.av-2fa-method-body h3 { font-size: 16px; font-weight: 600; margin: 0 0 6px; }
+.av-2fa-method-body p { margin: 0 0 14px; }
+
+.av-2fa-flow-card {
+  padding: 20px 22px; border-radius: 16px; border: 1px solid var(--av-border-strong);
+  background: var(--av-bg);
+}
+.av-2fa-flow-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  flex-wrap: wrap; margin-bottom: 16px;
+}
+.av-2fa-flow-head h3 { font-size: 17px; font-weight: 600; margin: 0; }
+
+.av-totp-box {
+  display: flex; gap: 20px; align-items: center; flex-wrap: wrap;
+  padding: 18px; border-radius: 16px; background: var(--av-surface);
+  border: 1px solid var(--av-border);
+}
+.av-totp-qr-wrap {
+  flex: none; padding: 10px; border-radius: 14px; background: #fff;
+  border: 1px solid var(--av-border); display: inline-flex; align-items: center; justify-content: center;
+}
+.av-totp-qr-img { display: block; border-radius: 8px; }
+.av-totp-qr-fallback {
+  width: 196px; height: 196px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 8px; text-align: center;
+  color: var(--av-text-faint); font-size: 13px;
+}
+.av-totp-meta { flex: 1; min-width: 240px; }
+.av-totp-step-title { font-size: 15px; font-weight: 600; margin-bottom: 6px; color: var(--av-text); }
+.av-totp-key-row {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;
+}
+.av-totp-key-code {
+  padding: 8px 12px; border-radius: 10px; background: var(--av-primary-tint);
+  border: 1px solid var(--av-border); font-family: var(--av-mono);
+  font-size: 14px; font-weight: 600; letter-spacing: .06em; color: var(--av-text);
+}
+
+.av-recovery-grid {
+  display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.av-recovery-chip {
+  display: block; text-align: center; padding: 10px 12px; border-radius: 10px;
+  background: var(--av-primary-tint); border: 1px solid var(--av-border-strong);
+  font-family: var(--av-mono); font-size: 15px; font-weight: 600; color: var(--av-text);
+}
+
+.av-session-list { display: flex; flex-direction: column; gap: 12px; }
+.av-session-card {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 16px 18px; border-radius: 16px; border: 1px solid var(--av-border);
+  background: var(--av-bg);
+}
+.av-session-card.is-current {
+  border-color: var(--av-green-border); background: var(--av-surface);
+}
+.av-session-icon {
+  flex: none; width: 42px; height: 42px; border-radius: 12px;
+  background: var(--av-surface); border: 1px solid var(--av-border);
+  display: inline-flex; align-items: center; justify-content: center; color: var(--av-text);
+}
+.av-session-body { flex: 1; min-width: 220px; }
+.av-session-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.av-session-meta {
+  display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--av-text-faint);
+}
+.av-session-meta-item { display: inline-flex; align-items: center; gap: 5px; }
+.av-session-actions { flex: none; }
+.av-ghost-btn.is-danger-outline {
+  color: var(--av-red); border-color: var(--av-red-border); background: var(--av-red-bg);
+}
+.av-ghost-btn.is-danger-outline:hover:not(:disabled) {
+  background: #fee2e2; color: #b91c1c;
+}
+
+@media (max-width: 960px) {
+  .av-account-grid,
+  .av-2fa-methods { grid-template-columns: 1fr; }
+}
+@media (max-width: 639.98px) {
+  .av-2fa-summary { grid-template-columns: 1fr; }
+}

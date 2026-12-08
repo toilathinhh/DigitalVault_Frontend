@@ -11,7 +11,13 @@ export function issueMockTokens(user, { previousRefreshToken, invalidateAll = fa
   }
   const accessToken = 'mock-access-' + crypto.randomUUID(), refreshToken = 'mock-refresh-' + crypto.randomUUID()
   store.accessTokens[accessToken] = user.id; store.refreshTokens[refreshToken] = user.id
-  const record = previous || { id: crypto.randomUUID(), userId: user.id, createdAt: new Date().toISOString() }
+  const record = previous || {
+    id: crypto.randomUUID(),
+    userId: user.id,
+    ip: '14.232.180.42',
+    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
+    createdAt: new Date().toISOString(),
+  }
   if (previous) { delete store.accessTokens[previous.accessToken]; delete store.refreshTokens[previous.refreshToken] }
   Object.assign(record, { accessToken, refreshToken, lastUsedAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 7 * 86400000).toISOString() })
   if (!previous || invalidateAll) store.sessions.push(record)

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { LogOut, Menu, X } from 'lucide-react'
+import { LogOut, Menu, Settings, X } from 'lucide-react'
 import { getUnreadCount, NOTIFICATION_UPDATED_EVENT } from '../../callapi/notificationApi'
 import { PORTALS } from '../../config/portals'
 import { useAuth } from '../../hooks/useAuth'
@@ -102,11 +102,19 @@ export default function PortalLayout({ role, ownerTheme = false }) {
           ))}
         </nav>
         <div className="av-user-box">
-          <span className="av-avatar" aria-hidden="true">{initials(user?.fullName)}</span>
-          <div className="av-user-meta">
-            <div className="av-user-name" title={user?.email}>{user?.fullName || user?.email}</div>
-            <div className="av-user-role">{user?.email}</div>
-          </div>
+          <NavLink
+            to={`${prefix}/account`}
+            className={({ isActive }) => `av-user-link ${isActive ? 'active' : ''}`.trim()}
+            title="Tài khoản, bảo mật & nhật ký hoạt động"
+            aria-label="Mở cài đặt tài khoản và bảo mật"
+          >
+            <span className="av-avatar" aria-hidden="true">{initials(user?.fullName)}</span>
+            <div className="av-user-meta">
+              <div className="av-user-name" title={user?.email}>{user?.fullName || user?.email}</div>
+              <div className="av-user-role">{user?.email}</div>
+            </div>
+            <Settings size={16} className="av-user-gear" aria-hidden="true" />
+          </NavLink>
           <button type="button" className="av-icon-btn" onClick={onLogout} aria-label="Đăng xuất" title="Đăng xuất">
             <LogOut size={20} />
           </button>
