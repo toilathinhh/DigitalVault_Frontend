@@ -5,6 +5,7 @@ import DataTable from '../../components/common/DataTable'
 import PageHeader from '../../components/common/PageHeader'
 import { roleLabel } from '../../utils/adminUsers'
 import { translateApiError } from '../../utils/apiErrors'
+import { groupCapabilities, roleDescription } from '../../utils/rbac'
 import '../../styles/executor.css'
 import '../../styles/admin.css'
 
@@ -44,10 +45,15 @@ export default function AdminRolesPage() {
           {roles.map((r) => (
             <section key={r.role} className="av-panel" aria-label={roleLabel(r.role)}>
               <h2 className="ex-panel-title mb-1">{roleLabel(r.role)}</h2>
-              <p className="av-muted fs-14 mb-0">{r.description}</p>
-              <ul>
-                {(r.capabilities ?? []).map((c) => <li key={c}>{c}</li>)}
-              </ul>
+              <p className="av-muted fs-14 mb-0">{roleDescription(r.role, r.description)}</p>
+              {groupCapabilities(r.capabilities).map((g) => (
+                <div key={g.title} className="ad-cap-group">
+                  <h3>{g.title}</h3>
+                  <ul>
+                    {g.items.map((i) => <li key={i.code} title={i.code}>{i.label}</li>)}
+                  </ul>
+                </div>
+              ))}
             </section>
           ))}
         </div>

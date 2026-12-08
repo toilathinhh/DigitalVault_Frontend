@@ -48,12 +48,28 @@ async function onUser(request, params, fn) {
   return HttpResponse.json(detailOf(target))
 }
 
+// Giống phản hồi thật của BE (mã quyền, mô tả tiếng Anh).
 const RBAC = [
-  { role: 'Owner', description: 'Chủ sở hữu kho di sản số', capabilities: ['Quản lý kho và tài sản', 'Chỉ định người thụ hưởng', 'Dừng hồ sơ bàn giao'] },
-  { role: 'Executor', description: 'Người thi hành', capabilities: ['Tạo và nộp hồ sơ bàn giao', 'Bắt đầu bàn giao'] },
-  { role: 'LegalVerifier', description: 'Người thẩm định pháp lý', capabilities: ['Duyệt, từ chối, yêu cầu bổ sung hồ sơ'] },
-  { role: 'Beneficiary', description: 'Người thụ hưởng', capabilities: ['Nhận tài sản được bàn giao'] },
-  { role: 'Admin', description: 'Quản trị hệ thống', capabilities: ['Quản lý người dùng', 'Xem nhật ký kiểm toán'] },
+  {
+    role: 'Admin', description: 'Admin (mock)',
+    capabilities: ['admin:users:read', 'admin:users:create', 'admin:users:update', 'admin:users:reset-password', 'admin:users:roles', 'admin:users:lock', 'admin:users:professional-profile', 'admin:cases:read', 'admin:cases:reassign', 'admin:cases:cancel', 'admin:settings:read', 'admin:settings:write', 'admin:stats:read', 'admin:rbac:read', 'admin:security-alerts:read', 'admin:security-alerts:resolve', 'admin:integrations:read', 'admin:integrations:check', 'admin:audit-logs:read'],
+  },
+  {
+    role: 'Owner', description: 'Owner (mock)',
+    capabilities: ['vaults:crud', 'assets:crud', 'assets:secret:read', 'allocations:manage', 'documents:manage', 'executors:nominate', 'proof-of-life:manage', 'handover:halt', 'handover:read-own', 'vaults:access-log'],
+  },
+  {
+    role: 'Executor', description: 'Executor (mock)',
+    capabilities: ['assignments:accept', 'assignments:decline', 'handover:open', 'handover:accept', 'handover:decline', 'handover:upload-documents', 'handover:submit-legal', 'handover:release', 'handover:conversation', 'handover:timeline'],
+  },
+  {
+    role: 'LegalVerifier', description: 'LegalVerifier (mock)',
+    capabilities: ['legal:cases:read', 'legal:documents:download', 'legal:signature:verify', 'legal:approve', 'legal:reject', 'legal:request-info', 'legal:history:read', 'handover:conversation', 'handover:timeline'],
+  },
+  {
+    role: 'Beneficiary', description: 'Beneficiary (mock)',
+    capabilities: ['beneficiary:step-up', 'beneficiary:inheritances:read', 'beneficiary:secret:decrypt', 'beneficiary:documents:download', 'beneficiary:receipt:confirm'],
+  },
 ]
 
 export const adminHandlers = [

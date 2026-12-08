@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { DEMO_PASSWORD, db } from '../../mocks/db'
 import { server } from '../../mocks/server'
 import { renderApp } from '../../test/renderApp'
+import { groupCapabilities } from '../../utils/rbac'
 
 const location = () => screen.getByTestId('location').textContent
 const findUser = (email) => db().users.find((u) => u.email === email)
@@ -41,7 +42,21 @@ describe('Quản trị – tổng quan và vai trò', () => {
     await loginAsAdmin(user)
     await user.click(screen.getByRole('link', { name: 'Vai trò' }))
     const legal = await screen.findByRole('region', { name: 'Người thẩm định pháp lý' })
-    expect(within(legal).getByText(/Duyệt, từ chối/)).toBeInTheDocument()
+    expect(within(legal).getByRole('heading', { name: 'Thẩm định' })).toBeInTheDocument()
+    expect(within(legal).getByText('Kiểm tra chữ ký số')).toBeInTheDocument()
+    expect(within(legal).getByText(/Người thẩm định độc lập/)).toBeInTheDocument()
+    // Không còn in mã quyền thô của BE ở bất kỳ vai trò nào.
+    expect(screen.queryByText(/^(admin|legal|handover|vaults|assets|beneficiary|assignments):/)).not.toBeInTheDocument()
+  })
+})
+
+describe('Bảng quyền', () => {
+  it('rbac_UnknownCapability_StillShownUnderOther', () => {
+    const groups = groupCapabilities(['legal:approve', 'billing:refund'])
+    expect(groups).toEqual([
+      { title: 'Thẩm định', items: [{ code: 'legal:approve', label: 'Duyệt hồ sơ' }] },
+      { title: 'Khác', items: [{ code: 'billing:refund', label: 'billing:refund' }] },
+    ])
   })
 })
 

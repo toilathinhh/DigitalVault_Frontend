@@ -15,5 +15,7 @@
 .ad-form-grid { display: grid; gap: 0 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 
 .ad-role-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
-.ad-role-grid ul { margin: 10px 0 0; padding-left: 18px; }
+.ad-role-grid ul { margin: 4px 0 0; padding-left: 18px; }
+.ad-cap-group { margin-top: 14px; }
+.ad-cap-group h3 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--av-text-faint); margin: 0; }
 .ad-role-grid li { margin: 4px 0; font-size: 14px; }
