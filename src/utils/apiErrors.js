@@ -65,6 +65,7 @@ const BY_CODE = {
 
 // Một số câu BE trả bằng tiếng Anh → câu tiếng Việt dễ hiểu.
 const KNOWN_MESSAGES = [
+  [/role must be executor, legalverifier, or admin/i, 'Chỉ tạo được tài khoản Người thi hành, Người thẩm định hoặc Quản trị viên.'],
   [/invalid (email or password|credentials)/i, 'Email hoặc mật khẩu không đúng.'],
   [/email.*(already|exists|taken|in use|registered)/i, 'Email này đã được sử dụng.'],
   [/email.*not.*(verified|confirmed)|unverified/i, 'Email chưa được xác nhận. Vui lòng nhập mã xác nhận đã gửi tới email.'],
