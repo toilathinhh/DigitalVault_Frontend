@@ -15,13 +15,26 @@ export async function getMySubscription() {
 }
 
 /**
- * POST /payments/vnpay { planId } → VnPayPaymentDto { transactionId, paymentUrl, amount, expiresAt }.
+ * POST /payments/vnpay { planId, returnUrl? } → VnPayPaymentDto { transactionId, paymentUrl, amount, expiresAt }.
+ * `returnUrl`: trang VNPay đưa người dùng về (phải nằm trong allowedReturnUrls của BE) — để thử ở localhost.
+ * Nếu BE từ chối returnUrl (400) thì gửi lại KHÔNG kèm để BE dùng địa chỉ mặc định.
  * Lỗi: 422 PLAN_NOT_PURCHASABLE (gói miễn phí…), 404, 429 RATE_LIMITED, 503 PAYMENT_NOT_CONFIGURED.
  */
-export async function createVnPayPayment(planId) {
-  const res = await axiosClient.post('/payments/vnpay', { planId })
-  return res.data
+export async function createVnPayPayment(planId, { returnUrl } = {}) {
+  try {
+    const res = await axiosClient.post('/payments/vnpay', returnUrl ? { planId, returnUrl } : { planId })
+    return res.data
+  } catch (err) {
+    if (returnUrl && err?.status === 400) {
+      const res = await axiosClient.post('/payments/vnpay', { planId })
+      return res.data
+    }
+    throw err
+  }
 }
+
+/** Địa chỉ trang kết quả của chính nơi đang chạy FE (localhost hay production). */
+export const currentReturnUrl = () => `${window.location.origin}/payment/vnpay-return`
 
 /**
  * GET /payments/vnpay/return — FE chuyển NGUYÊN chuỗi query `vnp_*` mà VNPay gắn vào link trả về.

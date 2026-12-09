@@ -434,6 +434,12 @@ export default function AdminAuditLogsPage() {
               <span className="adm-kv-label">Địa chỉ IP</span>
               <span className="adm-kv-value av-mono">{detailItem.ipAddress || 'Chưa ghi nhận'}</span>
             </div>
+            {detailItem.details && (
+              <div className="adm-kv-item">
+                <span className="adm-kv-label">Chi tiết</span>
+                <span className="adm-kv-value av-mono" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{detailItem.details}</span>
+              </div>
+            )}
           </div>
         )}
       </AvModal>

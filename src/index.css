@@ -466,7 +466,7 @@ select.av-input { padding-right: 36px; }
   display: flex; align-items: flex-start; justify-content: space-between;
   gap: 16px; flex-wrap: wrap;
 }
-.av-page-head-main { min-width: 0; flex: 1; }
+.av-page-head-main { min-width: 0; flex: 1 1 260px; }
 .av-page-head-title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .av-page-head-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .av-back-link {

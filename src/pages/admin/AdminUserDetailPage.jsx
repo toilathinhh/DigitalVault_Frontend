@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
-import { KeyRound, Lock, LockOpen, Pencil, Trash2, UserCog } from 'lucide-react'
+import { Link, useParams } from 'react-router-dom'
+import { KeyRound, Lock, LockOpen, Package, Pencil, Trash2, UserCog } from 'lucide-react'
 import * as adminApi from '../../callapi/adminApi'
 import EditUserModal from '../../components/admin/EditUserModal'
 import ProfileFields from '../../components/admin/ProfileFields'
@@ -194,6 +194,11 @@ export default function AdminUserDetailPage() {
             <button type="button" className="av-ghost-btn is-sm" onClick={() => open('edit')}>
               <Pencil size={16} aria-hidden="true" /> Sửa thông tin
             </button>
+            {data.roles?.includes('Owner') && (
+              <Link className="av-ghost-btn is-sm" to={`/admin/subscriptions/${data.userId}`}>
+                <Package size={16} aria-hidden="true" /> Gói dịch vụ
+              </Link>
+            )}
             <button type="button" className="av-btn is-sm" onClick={() => open('roles')}>
               <UserCog size={16} aria-hidden="true" /> Gán vai trò
             </button>

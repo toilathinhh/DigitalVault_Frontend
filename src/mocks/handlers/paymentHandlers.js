@@ -1,10 +1,9 @@
 import { http, HttpResponse } from 'msw'
-import { findMockPlan, listMockPlans, paymentDb, persistPaymentDb } from '../paymentDb'
+import { findMockPlan, listAllMockPlans, listMockPlans, paymentDb, persistPaymentDb, recordSubscription } from '../paymentDb'
 import { userFromRequest } from '../helpers'
 
 // Mock gọn cho tag Subscriptions + Payments (chỉ Chủ sở hữu). Cổng VNPay giả nằm ở trang /payment/mock-vnpay.
 const API = '*/api/v1'
-const DAY = 86400000
 
 function problem(status, code, detail) {
   return HttpResponse.json({ status, title: detail, detail, ...(code ? { code } : {}) }, { status })
@@ -17,7 +16,7 @@ function ownerFrom(request) {
   return { user }
 }
 
-const freePlan = () => listMockPlans().find((p) => !(p.price > 0))
+const freePlan = () => listAllMockPlans().find((p) => !(p.price > 0))
 
 function currentSubscription(userId) {
   const sub = paymentDb().subscriptions[userId]
@@ -28,6 +27,7 @@ function currentSubscription(userId) {
 const toListItem = (t) => ({
   transactionId: t.transactionId, planName: t.planName, amount: t.amount, paymentMethod: 'VNPay', status: t.status,
   transactionCode: t.transactionCode ?? null, createdAt: t.createdAt, paidAt: t.paidAt ?? null,
+  failureReason: t.failureReason ?? null, bankCode: t.bankCode ?? null,
 })
 
 export const paymentHandlers = [
@@ -51,15 +51,16 @@ export const paymentHandlers = [
   http.post(`${API}/payments/vnpay`, async ({ request }) => {
     const { user, err } = ownerFrom(request)
     if (err) return err
-    const { planId } = await request.json().catch(() => ({}))
+    const { planId, returnUrl } = await request.json().catch(() => ({}))
+    if (returnUrl && !/^https?:\/\/(localhost(:\d+)?|digital-vault-psi\.vercel\.app)\//.test(returnUrl)) return problem(400, 'INVALID_RETURN_URL', 'Return URL is not allowed')
     const plan = findMockPlan(planId)
-    if (!plan) return problem(404, 'NOT_FOUND', 'Plan not found')
+    if (!plan || !plan.isActive) return problem(404, 'NOT_FOUND', 'Plan not found')
     if (!(plan.price > 0)) return problem(422, 'PLAN_NOT_PURCHASABLE', 'The plan cannot be purchased')
     const db = paymentDb()
     const transactionId = db.nextTransactionId++
     const now = new Date()
     db.transactions.unshift({
-      transactionId, userId: user.id, planId: plan.id, planName: plan.name, amount: plan.price, status: 'Pending', createdAt: now.toISOString(),
+      transactionId, userId: user.id, planId: plan.id, planName: plan.name, amount: plan.price, status: 'Pending', createdAt: now.toISOString(), txnRef: `TXN${transactionId}`,
     })
     persistPaymentDb()
     return HttpResponse.json({
@@ -87,12 +88,12 @@ export const paymentHandlers = [
         txn.status = 'Success'
         txn.paidAt = now.toISOString()
         txn.transactionCode = `VNP${txn.transactionId}`
-        const plan = findMockPlan(txn.planId)
-        paymentDb().subscriptions[user.id] = {
-          planId: plan.id, startDate: now.toISOString(), endDate: new Date(now.getTime() + plan.durationDays * DAY).toISOString(),
-        }
+        txn.bankCode = q.get('vnp_BankCode') || 'NCB'
+        recordSubscription(user.id, findMockPlan(txn.planId), { source: 'Payment' })
       } else {
         txn.status = 'Failed'
+        txn.bankCode = q.get('vnp_BankCode') || null
+        txn.failureReason = code === '24' ? 'Khách hàng hủy giao dịch' : 'Giao dịch không thành công'
       }
       persistPaymentDb()
     }
