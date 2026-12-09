@@ -46,6 +46,14 @@ export async function lockUser(userId, reason) {
   return res.data
 }
 
+/**
+ * DELETE /admin/users/{id} → 204. Xóa MỀM: Status = Disabled, tắt nhận hồ sơ, thu hồi mọi phiên đăng nhập, ghi audit.
+ * Gọi lại khi đã Disabled vẫn 204. Lỗi: 422 CANNOT_DELETE_SELF, 404 NOT_FOUND.
+ */
+export async function deleteUser(userId) {
+  await axiosClient.delete(`/admin/users/${userId}`)
+}
+
 /** POST /admin/users/{id}/unlock */
 export async function unlockUser(userId) {
   const res = await axiosClient.post(`/admin/users/${userId}/unlock`)

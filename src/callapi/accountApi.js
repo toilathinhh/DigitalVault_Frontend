@@ -1,6 +1,7 @@
 import axiosClient, { ApiError } from './axiosClient'
 import { getSessionRevision } from '../utils/tokenStorage'
 import { validateFullName, validateNewPassword, validatePhone } from '../utils/validators'
+import { auditActionLabel, auditTarget } from '../utils/auditLabels'
 
 async function request(method, path, data, config) {
   const revision = getSessionRevision()
@@ -12,13 +13,11 @@ async function request(method, path, data, config) {
 }
 
 function normalizeActivityEntry(dto) {
-  const entityLabel = dto.entityType
-    ? `${dto.entityType}${dto.entityId != null && dto.entityId !== '' ? ` #${dto.entityId}` : ''}`
-    : null
+  const entityLabel = auditTarget(dto)
   return {
     id: String(dto.id),
     occurredAt: dto.timestamp || dto.occurredAt || null,
-    action: dto.action || 'Hoạt động tài khoản',
+    action: auditActionLabel(dto.action) || 'Hoạt động tài khoản',
     resourceName: dto.resourceName || entityLabel || 'Tài khoản cá nhân',
     entityType: dto.entityType || null,
     entityId: dto.entityId ?? null,

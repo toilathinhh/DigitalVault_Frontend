@@ -118,6 +118,10 @@ describe('Quản trị — Cảnh báo bảo mật, Tích hợp dịch vụ & Nh
     const table = await screen.findByRole('table', { name: 'Danh sách nhật ký kiểm toán hệ thống' })
     expect(within(table).getByText('LOGIN_FAILED')).toBeInTheDocument()
     expect(within(table).getByText('LOCK_USER')).toBeInTheDocument()
+    // Đối tượng: ưu tiên entityName của BE; entityName null thì quay về "Loại #id".
+    expect(within(table).getByText('HS-2026-012 · Kho đầu tư')).toBeInTheDocument()
+    expect(within(table).queryByText('Hồ sơ bàn giao #12')).toBeInTheDocument() // dòng 9004 chưa có entityName
+    expect(within(table).getByText('Kho #1')).toBeInTheDocument()
 
     // Kiểm tra validate ngày: Từ ngày > Đến ngày
     await user.type(screen.getByLabelText('Từ ngày'), '2026-12-10')
@@ -141,7 +145,7 @@ describe('Quản trị — Cảnh báo bảo mật, Tích hợp dịch vụ & Nh
     const modal = await screen.findByRole('dialog')
     expect(await within(modal).findByText('#9006')).toBeInTheDocument()
     expect(within(modal).getByText('14.232.180.42')).toBeInTheDocument()
-    expect(within(modal).getByText(/Vault|User #5/)).toBeInTheDocument()
+    expect(within(modal).getByText(/Kho|Tài khoản #5/)).toBeInTheDocument()
   })
 
   it('Chặn tài khoản không phải Admin truy cập /admin/security-alerts', async () => {

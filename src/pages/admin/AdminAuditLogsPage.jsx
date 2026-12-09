@@ -9,6 +9,7 @@ import PageHeader from '../../components/common/PageHeader'
 import StatusBadge from '../../components/common/StatusBadge'
 import { translateApiError } from '../../utils/apiErrors'
 import { formatDateTime } from '../../utils/formatters'
+import { auditActionLabel, auditTarget } from '../../utils/auditLabels'
 import '../../styles/executor.css'
 import '../../styles/admin.css'
 import '../../styles/adminMonitoring.css'
@@ -39,10 +40,16 @@ function outcomeBadge(result) {
   return <StatusBadge tone="neutral" label={result || 'Ghi nhận'} />
 }
 
+/** Hành động: tên tiếng Việt, kèm mã gốc nhỏ bên dưới (cần khi tra lỗi / lọc). Mã chưa có tên thì chỉ hiện mã. */
+function ActionCell({ code }) {
+  const label = auditActionLabel(code)
+  if (label === code) return <span className="av-mono fs-13 fw-semibold">{code}</span>
+  return (<><div className="fw-semibold">{label}</div><div className="av-mono fs-13 av-muted">{code}</div></>)
+}
+
+// BE trả `entityName` (có thể null nếu hành động không gắn bản ghi hoặc bản ghi đã bị xóa) → ưu tiên tên.
 function formatTarget(row) {
-  if (!row.entityType && row.entityId == null) return 'Hệ thống'
-  if (row.entityType && row.entityId != null) return `${row.entityType} #${row.entityId}`
-  return row.entityType || `#${row.entityId}`
+  return auditTarget(row) ?? 'Hệ thống'
 }
 
 function toBoundaryIso(dateStr, endOfDay = false) {
@@ -173,7 +180,7 @@ export default function AdminAuditLogsPage() {
       {
         key: 'action',
         label: 'Hành động',
-        render: (row) => <span className="av-mono fs-13 fw-semibold">{row.action}</span>,
+        render: (row) => <ActionCell code={row.action} />,
       },
       {
         key: 'entity',
@@ -400,7 +407,7 @@ export default function AdminAuditLogsPage() {
             </div>
             <div className="adm-kv-item">
               <span className="adm-kv-label">Hành động</span>
-              <span className="adm-kv-value av-mono">{detailItem.action}</span>
+              <span className="adm-kv-value"><ActionCell code={detailItem.action} /></span>
             </div>
             <div className="adm-kv-item">
               <span className="adm-kv-label">Kết quả</span>

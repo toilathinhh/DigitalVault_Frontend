@@ -18,6 +18,9 @@ import AdminUsersPage from './pages/admin/AdminUsersPage'
 import AdminHandoverListPage from './pages/admin/AdminHandoverListPage'
 import AdminHandoverDetailPage from './pages/admin/AdminHandoverDetailPage'
 import AdminSettingsPage from './pages/admin/AdminSettingsPage'
+import MockVnPayPage from './pages/payment/MockVnPayPage'
+import VnPayReturnPage from './pages/payment/VnPayReturnPage'
+import OwnerPlansPage from './pages/owner/OwnerPlansPage'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/auth/LoginPage'
 import RegisterPage from './pages/auth/RegisterPage'
@@ -30,11 +33,14 @@ import BeneficiaryAssetDetailPage from './pages/beneficiary/BeneficiaryAssetDeta
 import BeneficiaryAssetsPage from './pages/beneficiary/BeneficiaryAssetsPage'
 import BeneficiaryReceiptsPage from './pages/beneficiary/BeneficiaryReceiptsPage'
 import BeneficiaryStatusPage from './pages/beneficiary/BeneficiaryStatusPage'
+import { USE_MOCK } from './utils/env'
 import { ROLE_INFO } from './utils/roleRoutes'
 
 // Trang thật gắn theo mục menu của từng vai trò.
 const PAGES = {
   Owner: {
+    // Ưu tiên hơn ownerPages.plans (trang giữ chỗ cũ): gói dịch vụ + thanh toán VNPay.
+    plans: <OwnerPlansPage />,
     notifications: <NotificationsPage role="Owner" />,
   },
   Executor: {
@@ -86,6 +92,9 @@ export default function App() {
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      {/* Return URL của VNPay (đăng ký với BE): hiện kết quả sau thanh toán. */}
+      <Route path="/payment/vnpay-return" element={<ProtectedRoute role="Owner"><VnPayReturnPage /></ProtectedRoute>} />
+      {USE_MOCK && <Route path="/payment/mock-vnpay" element={<ProtectedRoute role="Owner"><MockVnPayPage /></ProtectedRoute>} />}
       {Object.keys(PORTALS).map((role) => {
         const { prefix, home } = ROLE_INFO[role]
         return (

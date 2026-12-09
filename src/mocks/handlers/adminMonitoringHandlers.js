@@ -151,6 +151,7 @@ function createInitialState() {
         action: 'SUBMIT_HANDOVER_CASE',
         entityType: 'HandoverCase',
         entityId: 12,
+        entityName: 'HS-2026-012 · Kho đầu tư', // BE trả tên; null thì FE hiện "Loại #id"
         result: 'Success',
         ipAddress: '113.161.78.20',
       },

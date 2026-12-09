@@ -3,6 +3,7 @@ import { cleanup } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest'
 import { resetDb } from '../mocks/db'
 import { resetExecutorDb } from '../mocks/executorDb'
+import { resetPaymentDb } from '../mocks/paymentDb'
 import { installGoogleStub } from './googleStub'
 import { server } from '../mocks/server'
 import { webcrypto } from 'node:crypto'
@@ -16,6 +17,7 @@ beforeEach(() => {
   resetDb()
   resetAdminWorkflowDb()
   resetExecutorDb()
+  resetPaymentDb()
   installGoogleStub()
   window.sessionStorage.clear()
 })

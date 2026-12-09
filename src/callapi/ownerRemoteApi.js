@@ -1,4 +1,5 @@
 import { parsePercentage, validateLifeSettings } from '../utils/owner/rules'
+import { auditActionLabel, auditTarget } from '../utils/auditLabels'
 
 const failure = (status, code, message) => Object.assign(new Error(message), { status, code })
 const mismatch = () => failure(502, 'OWNER_CONTRACT_MISMATCH', 'Dữ liệu hệ thống chưa khớp định dạng được hỗ trợ.')
@@ -37,7 +38,7 @@ function allocation(dto, vaultId, assetId) {
 const document = dto => ({ id: id(dto.id), assetId: id(dto.assetId), name: dto.fileName, size: dto.sizeBytes, contentType: dto.contentType, documentType: dto.documentType, createdAt: dto.uploadedAt })
 const assignment = dto => dto == null ? null : ({ id: id(dto.assignmentId), userId: id(dto.executorId), fullName: dto.executorName, method: dto.assignmentMethod, status: dto.status, assignedAt: dto.assignedAt, acceptDeadline: dto.acceptDeadline, respondedAt: dto.respondedAt, endedAt: dto.endedAt, endReason: dto.endReason })
 const caseRow = dto => ({ id: id(dto.id), vaultId: id(dto.vaultId), vaultName: dto.vaultName, status: dto.status, requestType: dto.requestType, createdAt: dto.initiatedAt, submittedAt: dto.submittedAt, completedAt: dto.completedAt })
-const auditRow = dto => ({ id: id(dto.id), occurredAt: dto.timestamp, action: dto.action, outcome: dto.result, actorName: dto.actorName, resourceName: dto.entityType ? `${dto.entityType}${dto.entityId == null ? '' : ` #${dto.entityId}`}` : null })
+const auditRow = dto => ({ id: id(dto.id), occurredAt: dto.timestamp, action: auditActionLabel(dto.action), outcome: dto.result, actorName: dto.actorName, resourceName: auditTarget(dto) })
 function metadata(input, isAsset, update = false) {
   const description = input.description ?? null
   if (typeof input.name !== 'string' || !input.name.trim() || input.name.trim().length > 100 || input.name.includes('\0')) throw invalid('Tên bắt buộc, tối đa 100 ký tự.')

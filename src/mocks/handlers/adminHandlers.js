@@ -140,6 +140,19 @@ export const adminHandlers = [
     return new HttpResponse(null, { status: 204 })
   }),
 
+  http.delete(`${API}/users/:userId`, ({ request, params }) => {
+    const { user, err } = adminFrom(request)
+    if (err) return err
+    const target = db().users.find((u) => u.id === Number(params.userId))
+    if (!target) return problem(404, 'NOT_FOUND', 'Not found')
+    if (target.id === user.id) return problem(422, 'CANNOT_DELETE_SELF', 'Cannot delete yourself')
+    // Xóa mềm như BE (gọi lại khi đã Disabled vẫn 204).
+    target.status = 'Disabled'
+    if (target.professional) target.professional = { ...target.professional, isAcceptingCases: false }
+    persist()
+    return new HttpResponse(null, { status: 204 })
+  }),
+
   http.put(`${API}/users/:userId/roles`, ({ request, params }) => onUser(request, params, (admin, target, body) => {
     if (!Array.isArray(body.roles) || body.roles.length === 0) return problem(400, 'VALIDATION_FAILED', 'Roles are required')
     if (target.id === admin.id && !body.roles.includes('Admin')) return problem(422, 'CANNOT_REMOVE_OWN_ADMIN_ROLE', 'Cannot remove own admin role')
