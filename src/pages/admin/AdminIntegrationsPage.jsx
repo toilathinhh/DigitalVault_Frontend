@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Activity, CheckCircle2, Plug, RotateCcw, XCircle } from 'lucide-react'
 import { checkIntegration, listIntegrations } from '../../callapi/adminMonitoringApi'
+import VnPayIntegrationCard from '../../components/admin/VnPayIntegrationCard'
 import Alert from '../../components/common/Alert'
 import DataTable from '../../components/common/DataTable'
 import PageHeader from '../../components/common/PageHeader'
@@ -134,6 +135,8 @@ export default function AdminIntegrationsPage() {
           </div>
         </div>
       )}
+
+      <VnPayIntegrationCard />
 
       {checkError && <Alert variant="error">{checkError}</Alert>}
 

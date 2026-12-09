@@ -14,6 +14,9 @@ import AdminIntegrationsPage from './pages/admin/AdminIntegrationsPage'
 import AdminRolesPage from './pages/admin/AdminRolesPage'
 import AdminSecurityAlertsPage from './pages/admin/AdminSecurityAlertsPage'
 import AdminUserDetailPage from './pages/admin/AdminUserDetailPage'
+import AdminPlansPage from './pages/admin/AdminPlansPage'
+import AdminSubscriptionDetailPage from './pages/admin/AdminSubscriptionDetailPage'
+import AdminSubscriptionsPage from './pages/admin/AdminSubscriptionsPage'
 import AdminUsersPage from './pages/admin/AdminUsersPage'
 import AdminHandoverListPage from './pages/admin/AdminHandoverListPage'
 import AdminHandoverDetailPage from './pages/admin/AdminHandoverDetailPage'
@@ -68,6 +71,8 @@ const PAGES = {
   Admin: {
     dashboard: <AdminDashboardPage />,
     users: <AdminUsersPage />,
+    plans: <AdminPlansPage />,
+    subscriptions: <AdminSubscriptionsPage />,
     roles: <AdminRolesPage />,
     handovers: <AdminHandoverListPage />,
     settings: <AdminSettingsPage />,
@@ -81,7 +86,7 @@ const PAGES = {
 // Đường dẫn chi tiết mở rộng theo từng vai trò (vd: assets/:grantId).
 const EXTRA_ROUTES = {
   Beneficiary: [{ path: 'assets/:grantId', element: <BeneficiaryAssetDetailPage /> }],
-  Admin: [{ path: 'users/:userId', element: <AdminUserDetailPage /> }, { path: 'handovers/:caseId', element: <AdminHandoverDetailPage /> }],
+  Admin: [{ path: 'users/:userId', element: <AdminUserDetailPage /> }, { path: 'subscriptions/:userId', element: <AdminSubscriptionDetailPage /> }, { path: 'handovers/:caseId', element: <AdminHandoverDetailPage /> }],
   Executor: [{ path: 'cases/:caseId', element: <ExecutorCaseDetailPage /> }],
   LegalVerifier: [{ path: 'cases/:caseId', element: <LegalCaseDetailPage /> }],
 }

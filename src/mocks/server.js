@@ -5,6 +5,7 @@ import { legalHandlers } from './handlers/legalHandlers'
 import { adminHandlers } from './handlers/adminHandlers'
 import { adminWorkflowHandlers } from './handlers/adminWorkflowHandlers'
 import { adminMonitoringHandlers } from './handlers/adminMonitoringHandlers'
+import { adminPaymentHandlers } from './handlers/adminPaymentHandlers'
 import { paymentHandlers } from './handlers/paymentHandlers'
 
 // Dùng cho Vitest.
@@ -15,6 +16,8 @@ export const server = setupServer(
   ...legalHandlers,
   ...adminHandlers,
   ...adminWorkflowHandlers,
+  // Phải đứng trước adminMonitoringHandlers: `/integrations/vnpay/check` sẽ bị `/integrations/:code/check` bắt mất.
+  ...adminPaymentHandlers,
   ...adminMonitoringHandlers,
   ...paymentHandlers,
   ...handlers,

@@ -86,7 +86,7 @@ export default function OwnerPlansPage() {
     setPayingId(plan.id)
     setPayError('')
     try {
-      const payment = await paymentApi.createVnPayPayment(plan.id)
+      const payment = await paymentApi.createVnPayPayment(plan.id, { returnUrl: paymentApi.currentReturnUrl() })
       redirectTo(payment.paymentUrl)
     } catch (err) {
       setPayError(translateApiError(err))
@@ -100,6 +100,8 @@ export default function OwnerPlansPage() {
     { key: 'amount', label: 'Số tiền', render: (t) => formatVnd(t.amount) },
     { key: 'status', label: 'Trạng thái', render: (t) => <StatusBadge {...paymentStatusMeta(t.status)} /> },
     { key: 'transactionCode', label: 'Mã giao dịch', render: (t) => <span className="av-mono">{t.transactionCode ?? `#${t.transactionId}`}</span> },
+    { key: 'bankCode', label: 'Ngân hàng', render: (t) => t.bankCode ?? '—' },
+    { key: 'failureReason', label: 'Ghi chú', render: (t) => (t.status === 'Failed' ? t.failureReason ?? 'Không thành công' : '—') },
   ]
 
   return (
