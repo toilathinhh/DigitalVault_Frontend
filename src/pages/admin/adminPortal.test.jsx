@@ -182,10 +182,29 @@ describe('Quản trị – người dùng', () => {
     expect(findUser('minhanh.moi@example.com')).toBeTruthy()
   })
 
+  it('adminUserDetail_Delete_SoftDeletesAndHidesActions', async () => {
+    const user = userEvent.setup()
+    await openUser(user, 'executor@example.com')
+    await user.click(screen.getByRole('button', { name: 'Xóa tài khoản' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Xóa tài khoản' })
+    expect(within(dialog).getByText(/không khôi phục được/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/không dùng để đăng ký tài khoản mới được nữa/)).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Xóa tài khoản' }))
+
+    expect(await screen.findByText('Đã xóa tài khoản executor@example.com.')).toBeInTheDocument()
+    expect(findUser('executor@example.com').status).toBe('Disabled')
+    // Đã vô hiệu hóa: không còn nút xóa / khóa / gửi lại mã.
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Xóa tài khoản' })).not.toBeInTheDocument())
+    expect(screen.queryByRole('button', { name: 'Khóa tài khoản' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Gửi lại mã đặt mật khẩu' })).not.toBeInTheDocument()
+    expect(screen.getByText(/Tài khoản đã bị vô hiệu hóa/)).toBeInTheDocument()
+  })
+
   it('adminUserDetail_Self_CannotLockOrDropAdminRole', async () => {
     const user = userEvent.setup()
     await openUser(user, 'admin@example.com')
     expect(screen.getByRole('button', { name: 'Khóa tài khoản' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Xóa tài khoản' })).toBeDisabled()
     await user.click(screen.getByRole('button', { name: 'Gán vai trò' }))
     const dialog = await screen.findByRole('dialog', { name: 'Gán vai trò' })
     expect(within(dialog).getByLabelText('Quản trị viên')).toBeDisabled()

@@ -16,6 +16,7 @@ const GROUPS = [
     'admin:users:read': 'Xem người dùng',
     'admin:users:create': 'Tạo tài khoản',
     'admin:users:update': 'Sửa họ tên, email',
+    'admin:users:delete': 'Xóa tài khoản',
     'admin:users:reset-password': 'Gửi lại mã đặt mật khẩu',
     'admin:users:roles': 'Gán vai trò',
     'admin:users:lock': 'Khóa / mở khóa tài khoản',

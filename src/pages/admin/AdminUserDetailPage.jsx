@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { KeyRound, Lock, LockOpen, Pencil, UserCog } from 'lucide-react'
+import { KeyRound, Lock, LockOpen, Pencil, Trash2, UserCog } from 'lucide-react'
 import * as adminApi from '../../callapi/adminApi'
 import EditUserModal from '../../components/admin/EditUserModal'
 import ProfileFields from '../../components/admin/ProfileFields'
@@ -112,7 +112,7 @@ export default function AdminUserDetailPage() {
   const [error, setError] = useState('')
   const [reloadTick, setReloadTick] = useState(0)
   const [notice, setNotice] = useState('')
-  const [action, setAction] = useState(null) // 'edit' | 'roles' | 'lock' | 'unlock' | 'resend'
+  const [action, setAction] = useState(null) // 'edit' | 'roles' | 'lock' | 'unlock' | 'resend' | 'delete'
   const [actionError, setActionError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -171,6 +171,7 @@ export default function AdminUserDetailPage() {
   const isSelf = me?.userId === data.userId
   const locked = data.status === 'Locked'
   const active = data.status === 'Active'
+  const disabled = data.status === 'Disabled'
   const rows = [
     ['Email', data.email],
     ['Số điện thoại', data.phone || '—'],
@@ -201,11 +202,16 @@ export default function AdminUserDetailPage() {
                 <KeyRound size={16} aria-hidden="true" /> Gửi lại mã đặt mật khẩu
               </button>
             )}
+            {!disabled && (
+              <button type="button" className="av-ghost-btn is-sm" onClick={() => open('delete')} disabled={isSelf} title={isSelf ? 'Không thể tự xóa tài khoản của mình' : undefined}>
+                <Trash2 size={16} aria-hidden="true" /> Xóa tài khoản
+              </button>
+            )}
             {locked ? (
               <button type="button" className="av-ghost-btn is-sm" onClick={() => open('unlock')}>
                 <LockOpen size={16} aria-hidden="true" /> Mở khóa
               </button>
-            ) : (
+            ) : active && (
               <button type="button" className="av-ghost-btn is-sm" onClick={() => open('lock')} disabled={isSelf} title={isSelf ? 'Không thể tự khóa tài khoản của mình' : undefined}>
                 <Lock size={16} aria-hidden="true" /> Khóa tài khoản
               </button>
@@ -215,6 +221,7 @@ export default function AdminUserDetailPage() {
       />
       <Alert variant="success">{notice}</Alert>
       {error && <Alert>{error}</Alert>}
+      {disabled && <Alert variant="mock">Tài khoản đã bị vô hiệu hóa (xóa mềm): không đăng nhập được và không nhận hồ sơ mới.</Alert>}
 
       <div className="ex-detail-grid">
         <div className="ex-stack">
@@ -272,6 +279,17 @@ export default function AdminUserDetailPage() {
         title="Gửi lại mã đặt mật khẩu"
         message={`Gửi mã mới tới ${data.email}? Mã cũ sẽ không dùng được nữa.`}
         confirmLabel="Gửi mã"
+        loading={busy}
+        error={actionError}
+      />
+      <ConfirmModal
+        show={action === 'delete'}
+        onHide={close}
+        onConfirm={() => run(() => adminApi.deleteUser(data.userId), `Đã xóa tài khoản ${data.email}.`)}
+        title="Xóa tài khoản"
+        message={`Xóa tài khoản ${data.email}? Tài khoản sẽ chuyển sang "Đã vô hiệu hóa", bị đăng xuất khỏi mọi thiết bị và không đăng nhập lại được. Thao tác không khôi phục được, và email này sẽ không dùng để đăng ký tài khoản mới được nữa.`}
+        confirmLabel="Xóa tài khoản"
+        variant="danger"
         loading={busy}
         error={actionError}
       />

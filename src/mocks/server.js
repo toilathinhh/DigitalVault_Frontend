@@ -5,6 +5,7 @@ import { legalHandlers } from './handlers/legalHandlers'
 import { adminHandlers } from './handlers/adminHandlers'
 import { adminWorkflowHandlers } from './handlers/adminWorkflowHandlers'
 import { adminMonitoringHandlers } from './handlers/adminMonitoringHandlers'
+import { paymentHandlers } from './handlers/paymentHandlers'
 
 // Dùng cho Vitest.
 // Handler Executor/Legal đăng ký riêng ở đây (không sửa handlers.js để tránh xung đột với nhánh khác)
@@ -15,5 +16,6 @@ export const server = setupServer(
   ...adminHandlers,
   ...adminWorkflowHandlers,
   ...adminMonitoringHandlers,
+  ...paymentHandlers,
   ...handlers,
 )

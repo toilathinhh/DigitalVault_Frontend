@@ -125,11 +125,12 @@ it('keeps independent life settings open when a delayed vault list completes', a
   } finally { release() }
 })
 
-it('shows the Plans scope limitation instead of a generic implementation placeholder', async () => {
+// Trước đây trang này chỉ là dòng giải thích "chưa có gói"; BE đã có API gói + VNPay nên giờ là trang thật (chi tiết: pages/payment/payment.test.jsx).
+it('shows the real Plans page instead of a generic implementation placeholder', async () => {
   mount('/owner/plans')
-  expect(await screen.findByText('Chưa có thông tin gói dịch vụ được xác nhận.')).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: /^Gói hiện tại:/ })).toBeInTheDocument()
+  expect(screen.getByRole('article', { name: 'Gói Tiêu chuẩn' })).toBeInTheDocument()
   expect(screen.queryByText('Trang này đang được hoàn thiện')).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: /thanh toán|mua gói/i })).not.toBeInTheDocument()
 })
 
 it('renders scoped access actor and safe resource metadata instead of a fixed empty log', async () => {

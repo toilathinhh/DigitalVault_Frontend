@@ -32,9 +32,15 @@ const BY_CODE = {
   FORBIDDEN: 'Bạn không có quyền thực hiện thao tác này.',
   NOT_FOUND: 'Không tìm thấy dữ liệu yêu cầu. Có thể đã bị xóa hoặc không còn thuộc quyền của bạn.',
   PAYLOAD_TOO_LARGE: 'Tệp tải lên quá lớn. Vui lòng chọn tệp nhỏ hơn.',
+  // Gói dịch vụ & thanh toán VNPay.
+  PLAN_NOT_PURCHASABLE: 'Gói này không thanh toán được (ví dụ gói miễn phí hoặc đã ngừng bán).',
+  INVALID_PAYMENT_SIGNATURE: 'Không xác minh được kết quả thanh toán (chữ ký không hợp lệ). Nếu đã bị trừ tiền, vui lòng liên hệ hỗ trợ kèm mã giao dịch.',
+  INVALID_PAYMENT_AMOUNT: 'Số tiền thanh toán không khớp với giao dịch. Vui lòng liên hệ hỗ trợ kèm mã giao dịch.',
+  PAYMENT_NOT_CONFIGURED: 'Hệ thống thanh toán chưa được cấu hình. Vui lòng thử lại sau hoặc liên hệ quản trị viên.',
   // Quản trị người dùng.
   CANNOT_REMOVE_OWN_ADMIN_ROLE: 'Bạn không thể tự gỡ vai trò quản trị của chính mình.',
   USER_NOT_ACTIVE: 'Tài khoản chưa hoạt động nên không gửi được mã đặt mật khẩu.',
+  CANNOT_DELETE_SELF: 'Bạn không thể tự xóa tài khoản của chính mình.',
   CANNOT_LOCK_SELF: 'Bạn không thể tự khóa tài khoản của mình.',
   INVALID_PROFESSIONAL_ROLE: 'Chỉ người thi hành hoặc người thẩm định mới có hồ sơ chuyên môn.',
   // Bắt đầu bàn giao & trao đổi trong hồ sơ.
