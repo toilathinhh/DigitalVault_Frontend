@@ -9,6 +9,7 @@ bin
 .env
 .env.local
 .env.*.local
+.evn.codex.local
 
 # Log
 *.log

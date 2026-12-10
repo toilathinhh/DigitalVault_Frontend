@@ -8,7 +8,7 @@ import { resetOwnerDb, ownerDb } from '../../mocks/ownerDb'
 import { renderApp } from '../../test/renderApp'
 import { ownerApi } from '../../callapi/ownerApi'
 
-const caseId = '30000000-0000-4000-8000-000000000001'
+const caseId = '1'
 beforeEach(async () => {
   resetOwnerDb()
   const result = await auth.login('owner@example.com', DEMO_PASSWORD)

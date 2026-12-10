@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ownerStatusLabel } from './labels'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Table } from 'react-bootstrap'
@@ -12,6 +12,10 @@ import OwnerAsyncState from '../../components/owner/OwnerAsyncState'
 import OwnerDialog from '../../components/owner/OwnerDialog'
 import DocumentsPage from './DocumentsPage'
 import OwnerInstructions from '../../components/owner/OwnerInstructions'
+import OwnerAssetSecret from '../../components/owner/OwnerAssetSecret'
+import OwnerSecretFields from '../../components/owner/OwnerSecretFields'
+import { secretFromFields } from '../../utils/owner/secret'
+import { getSessionRevision } from '../../utils/tokenStorage'
 
 const detailPath = (vaultId, assetId) => `/owner/assets/vaults/${vaultId}/assets/${assetId}`
 
@@ -41,21 +45,26 @@ export default function AssetsPage() {
 
 export function AssetWizardPage() {
   const { vaultId } = useParams(), navigate = useNavigate()
-  const vault = useOwnerResource('vault', vaultId)
+  const { vaultResource: vault } = useOwner()
   const [step, setStep] = useState(1), [form, setForm] = useState({ name: '', category: 'BankAccount', description: '' })
+  const [secretFields, setSecretFields] = useState([])
+  const submitting = useRef(false)
+  const mounted = useRef(false)
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
   const [error, setError] = useState(''), [busy, setBusy] = useState(false), [cancel, setCancel] = useState(false)
   const field = name => e => setForm(previous => ({ ...previous, [name]: e.target.value }))
   function next() { if (step === 2 && !form.name.trim()) { setError('Vui lòng nhập tên tài sản.'); return } setError(''); setStep(value => value + 1) }
   async function save() {
-    if (busy) return; setBusy(true); setError('')
-    try { const asset = await ownerApi.createAsset(vaultId, form); navigate(detailPath(vaultId, asset.id), { replace: true }) }
-    catch (err) { setError(err.message || 'Chưa lưu được hồ sơ. Vui lòng thử lại.') } finally { setBusy(false) }
+    if (submitting.current) return; submitting.current = true; setBusy(true); setError('')
+    const revision = getSessionRevision()
+    try { const input = { ...form, ...(secretFields.length ? { secret: secretFromFields(secretFields) } : {}) }; const asset = await ownerApi.createAsset(vaultId, input); if (mounted.current && revision === getSessionRevision()) { setSecretFields([]); navigate(detailPath(vaultId, asset.id), { replace: true }) } }
+    catch (err) { if (mounted.current && revision === getSessionRevision()) setError(err.message || 'Chưa lưu được hồ sơ. Vui lòng thử lại.') } finally { submitting.current = false; if (mounted.current) setBusy(false) }
   }
   return <><header className="own-heading"><div><span className="own-eyebrow">CHUẨN BỊ HỒ SƠ</span><h1>Thêm tài sản</h1><p>Thông tin cơ bản trước. Phân bổ theo email sau khi có hồ sơ.</p></div><button className="own-btn secondary" disabled={busy} onClick={() => setCancel(true)}>Hủy</button></header><OwnerAsyncState resource={vault}>
     <section className="own-panel own-wizard"><ol aria-label="Các bước tạo tài sản">{['Loại tài sản', 'Thông tin', 'Rà soát'].map((label, index) => <li key={label} aria-current={step === index + 1 ? 'step' : undefined}><b>{index + 1}</b>{label}</li>)}</ol><div className="own-wizard-body">
-      {step === 1 && <><h2>Bạn muốn quản lý loại tài sản nào?</h2><p className="own-muted">Chọn nhóm để tổ chức hồ sơ. Chức năng lưu thông tin bí mật hiện chưa khả dụng.</p><div className="own-category-grid">{Object.entries(CATEGORY_LABELS).map(([key, label]) => <label key={key} className="own-choice"><input type="radio" name="category" checked={form.category === key} onChange={() => setForm({ ...form, category: key })} /><Wallet size={21} /><strong>{label}</strong></label>)}</div></>}
-      {step === 2 && <><h2>Thông tin hồ sơ</h2><TextField label="Tên tài sản" value={form.name} onChange={field('name')} maxLength={100} error={error} /><label className="own-field">Mô tả<textarea value={form.description} onChange={field('description')} maxLength={1000} /></label><div className="own-note">Hiện chỉ lưu tên, nhóm và mô tả tài sản. Không nhập mật khẩu, cụm từ khôi phục hoặc khóa giải mã vào mô tả.</div></>}
-      {step === 3 && <><h2>Rà soát trước khi lưu</h2><dl className="own-details"><div><dt>Tên tài sản</dt><dd>{form.name}</dd></div><div><dt>Nhóm</dt><dd>{CATEGORY_LABELS[form.category]}</dd></div><div><dt>Phân bổ</dt><dd>Thiết lập sau khi lưu</dd></div></dl><div className="own-note">Hồ sơ mới chưa làm kho sẵn sàng kích hoạt. Bạn cần phân bổ đủ tỷ lệ và hoàn thiện danh sách kiểm tra của hệ thống.</div>{error && <p role="alert" className="own-error">{error}</p>}</>}
+      {step === 1 && <><h2>Bạn muốn quản lý loại tài sản nào?</h2><p className="own-muted">Chọn nhóm để tổ chức hồ sơ và lưu thông tin bí mật theo nhu cầu.</p><div className="own-category-grid">{Object.entries(CATEGORY_LABELS).map(([key, label]) => <label key={key} className="own-choice"><input type="radio" name="category" checked={form.category === key} onChange={() => setForm({ ...form, category: key })} /><Wallet size={21} /><strong>{label}</strong></label>)}</div></>}
+      {step === 2 && <><h2>Thông tin hồ sơ</h2><TextField label="Tên tài sản" value={form.name} onChange={field('name')} maxLength={100} error={error} /><label className="own-field">Mô tả<textarea value={form.description} onChange={field('description')} maxLength={1000} /></label><h3>Thông tin bí mật (tùy chọn)</h3><OwnerSecretFields fields={secretFields} onChange={setSecretFields} /></>}
+      {step === 3 && <><h2>Rà soát trước khi lưu</h2><dl className="own-details"><div><dt>Tên tài sản</dt><dd>{form.name}</dd></div><div><dt>Nhóm</dt><dd>{CATEGORY_LABELS[form.category]}</dd></div><div><dt>Phân bổ</dt><dd>Thiết lập sau khi lưu</dd></div><div><dt>Thông tin bí mật</dt><dd>{secretFields.length} trường được che</dd></div></dl><div className="own-note">Kho hoạt động ngay; checklist sẵn sàng chỉ mang tính tham khảo. Bạn có thể tiếp tục thiết lập phân bổ sau khi lưu.</div>{error && <p role="alert" className="own-error">{error}</p>}</>}
       <footer className="own-form-actions"><button className="own-btn secondary" disabled={step === 1 || busy} onClick={() => { setError(''); setStep(value => value - 1) }}>Quay lại</button>{step < 3 ? <button className="own-btn" onClick={next}>Tiếp tục</button> : <button className="own-btn" disabled={busy || !canEditVault(vault.data?.status)} onClick={save}>{busy ? 'Đang lưu…' : 'Lưu hồ sơ'}</button>}</footer>
     </div></section>
   </OwnerAsyncState>{cancel && <OwnerDialog title="Bỏ hồ sơ đang nhập?" confirmLabel="Bỏ và về kho" onConfirm={() => navigate(`/owner/assets?vaultId=${vaultId}`)} onClose={() => setCancel(false)}><p>Thông tin chưa lưu sẽ được bỏ. Không có dữ liệu nào được lưu ở trình duyệt.</p></OwnerDialog>}</>
@@ -63,9 +72,9 @@ export function AssetWizardPage() {
 
 export function AssetDetailsPage() {
   const { vaultId, assetId } = useParams(), navigate = useNavigate()
-  const asset = useOwnerResource('asset', vaultId, assetId), vault = useOwnerResource('vault', vaultId)
+  const asset = useOwnerResource('asset', vaultId, assetId), { vaultResource: vault } = useOwner()
   const [edit, setEdit] = useState(null), [remove, setRemove] = useState(false)
-  return <OwnerAsyncState resource={asset}><header className="own-heading"><div><Link className="own-text-link" to={`/owner/assets?vaultId=${vaultId}`}><ArrowLeft size={14} /> Về kho tài sản</Link><h1>{asset.data?.name}</h1><p>Hồ sơ tài sản và những bước chuẩn bị liên quan.</p></div><button className="own-btn secondary" disabled={!canEditAsset(vault.data?.status, asset.data?.status)} onClick={() => setEdit({ ...asset.data })}>Chỉnh sửa</button></header><div className="own-columns"><section className="own-panel own-pad"><h2>Thông tin tài sản</h2><dl className="own-details"><div><dt>Nhóm</dt><dd>{CATEGORY_LABELS[asset.data?.category] || 'Chưa phân loại'}</dd></div><div><dt>Trạng thái</dt><dd>{ownerStatusLabel(asset.data?.status)}</dd></div><div><dt>Cập nhật</dt><dd>{dateLabel(asset.data?.updatedAt)}</dd></div></dl><p>{asset.data?.description}</p><div className="own-secure"><LockKeyhole size={18} /><span className="own-mono">{asset.data?.maskedIdentifier}</span></div><button className="own-btn secondary" disabled>Xem thông tin bí mật</button><p className="own-muted">Chức năng xem thông tin bí mật chưa khả dụng vì chưa có bước xác minh bổ sung. Trang này chỉ hiển thị hồ sơ đã che thông tin.</p></section><aside className="own-stack"><section className="own-panel own-pad"><h2>Chuẩn bị chỉ định</h2><p>Phân bổ theo email tài khoản đang hoạt động. Chỉ định không cấp quyền đọc bí mật.</p><Link className="own-btn secondary" to={`/owner/beneficiaries?vaultId=${vaultId}&assetId=${assetId}`}>Quản lý phân bổ →</Link></section><section className="own-panel own-pad"><h2>Tài liệu liên quan</h2><p>Quản lý tài liệu theo đúng phạm vi tài sản.</p><Link className="own-text-link" to={`/owner/assets?vaultId=${vaultId}&tab=documents&assetId=${assetId}`}><FileText size={16} /> Mở tài liệu</Link></section><OwnerInstructions vaultId={vaultId} assetId={assetId} record={asset.data} disabled={!canEditAsset(vault.data?.status, asset.data?.status)} onRefresh={asset.reload} /><button className="own-btn danger" disabled={!canEditAsset(vault.data?.status, asset.data?.status)} onClick={() => setRemove(true)}>Gỡ hồ sơ tài sản</button></aside></div>
+  return <OwnerAsyncState resource={asset}><header className="own-heading"><div><Link className="own-text-link" to={`/owner/assets?vaultId=${vaultId}`}><ArrowLeft size={14} /> Về kho tài sản</Link><h1>{asset.data?.name}</h1><p>Hồ sơ tài sản và những bước chuẩn bị liên quan.</p></div><button className="own-btn secondary" disabled={!canEditAsset(vault.data?.status, asset.data?.status)} onClick={() => setEdit({ ...asset.data })}>Chỉnh sửa</button></header><div className="own-columns"><section className="own-panel own-pad"><h2>Thông tin tài sản</h2><dl className="own-details"><div><dt>Nhóm</dt><dd>{CATEGORY_LABELS[asset.data?.category] || 'Chưa phân loại'}</dd></div><div><dt>Trạng thái</dt><dd>{ownerStatusLabel(asset.data?.status)}</dd></div><div><dt>Cập nhật</dt><dd>{dateLabel(asset.data?.updatedAt)}</dd></div></dl><p>{asset.data?.description}</p><div className="own-secure"><LockKeyhole size={18} /><span className="own-mono">{asset.data?.maskedIdentifier}</span></div></section><aside className="own-stack">{asset.data && <OwnerAssetSecret key={asset.data.id} vaultId={vaultId} asset={asset.data} editable={canEditAsset(vault.data?.status, asset.data?.status)} onRefresh={asset.reload} />}<section className="own-panel own-pad"><h2>Chuẩn bị chỉ định</h2><p>Phân bổ theo email tài khoản đang hoạt động. Chỉ định không cấp quyền đọc bí mật.</p><Link className="own-btn secondary" to={`/owner/beneficiaries?vaultId=${vaultId}&assetId=${assetId}`}>Quản lý phân bổ →</Link></section><section className="own-panel own-pad"><h2>Tài liệu liên quan</h2><p>Quản lý tài liệu theo đúng phạm vi tài sản.</p><Link className="own-text-link" to={`/owner/assets?vaultId=${vaultId}&tab=documents&assetId=${assetId}`}><FileText size={16} /> Mở tài liệu</Link></section><OwnerInstructions vaultId={vaultId} assetId={assetId} record={asset.data} disabled={!canEditAsset(vault.data?.status, asset.data?.status)} onRefresh={asset.reload} /><button className="own-btn danger" disabled={!canEditAsset(vault.data?.status, asset.data?.status)} onClick={() => setRemove(true)}>Gỡ hồ sơ tài sản</button></aside></div>
     {edit && <OwnerDialog title="Cập nhật tài sản" confirmLabel="Lưu thay đổi" onClose={() => setEdit(null)} onConfirm={async () => { await ownerApi.updateAsset(vaultId, assetId, edit); asset.reload() }}><TextField label="Tên tài sản" value={edit.name} maxLength={100} onChange={e => setEdit({ ...edit, name: e.target.value })} /><label className="own-field">Mô tả<textarea value={edit.description} onChange={e => setEdit({ ...edit, description: e.target.value })} /></label></OwnerDialog>}
     {remove && <OwnerDialog title="Gỡ hồ sơ tài sản?" confirmLabel="Xác nhận gỡ" onClose={() => setRemove(false)} onConfirm={async () => { await ownerApi.removeAsset(vaultId, assetId); navigate(`/owner/assets?vaultId=${vaultId}`) }}><p>Hồ sơ sẽ được ẩn và các phân bổ liên quan bị thu hồi. Dữ liệu không bị xóa vĩnh viễn.</p></OwnerDialog>}
   </OwnerAsyncState>

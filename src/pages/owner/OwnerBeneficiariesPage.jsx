@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Pencil, Plus, RotateCcw, Search, UserCheck, UserMinus, Users, X } from 'lucide-react'
 import {
@@ -6,6 +6,7 @@ import {
   allocateVault,
   getOwnerVaults,
   getVaultAllocations,
+  getVaultBeneficiaries,
   removeVaultBeneficiary,
   revokeAllocation,
   updateAllocation,
@@ -45,6 +46,13 @@ function normalizeAlloc(alloc) {
 
 export default function OwnerBeneficiariesPage() {
   const { user } = useAuth()
+  const workspace = useOwner()
+  // A new account/vault owns fresh drafts and results, including pending mutation callbacks.
+  return <OwnerBeneficiariesContent key={`${user?.userId ?? user?.id}:${workspace?.vaultId ?? ''}`} />
+}
+
+function OwnerBeneficiariesContent() {
+  const { user } = useAuth()
   const ownerCtx = useOwner()
   const hasWorkspace = Boolean(ownerCtx)
 
@@ -64,6 +72,7 @@ export default function OwnerBeneficiariesPage() {
   const selectedVaultId = hasWorkspace ? String(ownerCtx?.vaultId ?? '') : localVaultId
 
   const [assets, setAssets] = useState([])
+  const [people, setPeople] = useState([])
   const [revokedHistory, setRevokedHistory] = useState([])
   const [detailLoading, setDetailLoading] = useState(true)
   const [detailError, setDetailError] = useState('')
@@ -97,11 +106,13 @@ export default function OwnerBeneficiariesPage() {
   const [confirmRevokeAlloc, setConfirmRevokeAlloc] = useState(null)
   const [confirmLoading, setConfirmLoading] = useState(false)
   const [confirmError, setConfirmError] = useState('')
+  const mutationLock = useRef(false)
 
   useEffect(() => {
     if (hasWorkspace) return undefined
     let cancelled = false
-    getOwnerVaults({ page: 1, pageSize: 50 })
+    const controller = new AbortController()
+    getOwnerVaults({ page: 1, pageSize: 50 }, { signal: controller.signal })
       .then((res) => {
         if (cancelled) return
         const list = res?.items || []
@@ -118,14 +129,19 @@ export default function OwnerBeneficiariesPage() {
       })
     return () => {
       cancelled = true
+      controller.abort()
     }
   }, [hasWorkspace, vaultReloadTick])
 
   useEffect(() => {
     if (!selectedVaultId) return undefined
     let cancelled = false
-    getVaultAllocations(selectedVaultId)
-      .then((res) => {
+    const controller = new AbortController()
+    Promise.all([
+      getVaultAllocations(selectedVaultId, { signal: controller.signal }),
+      getVaultBeneficiaries(selectedVaultId, { signal: controller.signal }),
+    ])
+      .then(([res, summary]) => {
         if (cancelled) return
         const normalized = (res?.assets || []).map((a) => {
           const total = Number(a.totalPercentage) || 0
@@ -137,6 +153,13 @@ export default function OwnerBeneficiariesPage() {
           }
         })
         setAssets(normalized)
+        setPeople(summary)
+        setEditingAlloc(current => {
+          if (!current) return null
+          const asset = normalized.find(a => String(a.assetId) === String(current.assetId))
+          const allocation = asset?.allocations.find(a => String(a.allocationId) === String(current.allocationId))
+          return allocation ? { ...current, version: allocation.version, maxAllowed: Math.min(100, asset.remainingPercentage + allocation.percentage) } : null
+        })
         setDetailError('')
       })
       .catch((err) => {
@@ -148,6 +171,7 @@ export default function OwnerBeneficiariesPage() {
       })
     return () => {
       cancelled = true
+      controller.abort()
     }
   }, [selectedVaultId, detailReloadTick])
 
@@ -155,36 +179,25 @@ export default function OwnerBeneficiariesPage() {
     () => (hasWorkspace && workspaceVault ? workspaceVault : effectiveVaults.find((v) => String(v.id) === String(selectedVaultId)) || null),
     [hasWorkspace, workspaceVault, effectiveVaults, selectedVaultId],
   )
-  const canEditVault = !selectedVault || selectedVault.status === 'Draft' || selectedVault.status === 'Active'
+  const canEditVault = selectedVault?.status === 'Draft' || selectedVault?.status === 'Active'
 
-  // Gom danh sách người thụ hưởng từ các lượt phân bổ đang hiệu lực của từng tài sản
+  // The dedicated endpoint is authoritative for people; allocations only enrich detail/actions.
   const beneficiaries = useMemo(() => {
-    const map = new Map()
-    for (const asset of assets) {
-      for (const alloc of asset.allocations) {
-        const key = alloc.beneficiaryEmail || `user-${alloc.beneficiaryId}`
-        if (!map.has(key)) {
-          map.set(key, {
-            beneficiaryId: alloc.beneficiaryId,
-            fullName: alloc.beneficiaryName || 'Người thụ hưởng',
-            email: alloc.beneficiaryEmail || '',
-            allocations: [],
-          })
-        }
-        map.get(key).allocations.push({
+    return people.map(person => ({
+      ...person,
+      allocations: assets.flatMap(asset => asset.allocations
+        .filter(alloc => String(alloc.beneficiaryId) === String(person.beneficiaryId))
+        .map(alloc => ({
           ...alloc,
           assetId: asset.assetId,
           assetName: asset.assetName,
           category: asset.category,
-        })
-      }
-    }
-    return Array.from(map.values())
-  }, [assets])
+        }))),
+    }))
+  }, [people, assets])
 
   const refreshAll = () => {
     setDetailLoading(true)
-    if (!hasWorkspace) setVaultReloadTick((t) => t + 1)
     setDetailReloadTick((t) => t + 1)
   }
 
@@ -227,6 +240,7 @@ export default function OwnerBeneficiariesPage() {
 
   const handleSubmitAllocation = async (e) => {
     e.preventDefault()
+    if (mutationLock.current) return
     const nextErrors = {}
     const cleanEmail = allocEmail.trim()
     const emailErr = validateEmail(cleanEmail)
@@ -251,6 +265,7 @@ export default function OwnerBeneficiariesPage() {
     setAllocServerError('')
     if (Object.keys(nextErrors).length > 0) return
 
+    mutationLock.current = true
     setAllocSubmitting(true)
     try {
       if (allocScope === 'asset') {
@@ -278,13 +293,14 @@ export default function OwnerBeneficiariesPage() {
       setAllocServerError(translateApiError(err))
       if (err?.status === 409) refreshAll()
     } finally {
+      mutationLock.current = false
       setAllocSubmitting(false)
     }
   }
 
   const handleSubmitEditAllocation = async (e) => {
     e.preventDefault()
-    if (!editingAlloc) return
+    if (!editingAlloc || mutationLock.current) return
 
     const pct = Number(editPercentage)
     if (!editPercentage || !Number.isFinite(pct) || pct <= 0 || pct > 100) {
@@ -298,6 +314,7 @@ export default function OwnerBeneficiariesPage() {
 
     setEditFieldError('')
     setEditServerError('')
+    mutationLock.current = true
     setEditSubmitting(true)
     try {
       await updateAllocation(selectedVaultId, editingAlloc.allocationId, {
@@ -311,12 +328,14 @@ export default function OwnerBeneficiariesPage() {
       setEditServerError(translateApiError(err))
       if (err?.status === 409) refreshAll()
     } finally {
+      mutationLock.current = false
       setEditSubmitting(false)
     }
   }
 
   const handleConfirmRemoveBeneficiary = async () => {
-    if (!confirmRemoveBen) return
+    if (!confirmRemoveBen || mutationLock.current) return
+    mutationLock.current = true
     setConfirmLoading(true)
     setConfirmError('')
     try {
@@ -339,12 +358,14 @@ export default function OwnerBeneficiariesPage() {
     } catch (err) {
       setConfirmError(translateApiError(err))
     } finally {
+      mutationLock.current = false
       setConfirmLoading(false)
     }
   }
 
   const handleConfirmRevokeAllocation = async () => {
-    if (!confirmRevokeAlloc) return
+    if (!confirmRevokeAlloc || mutationLock.current) return
+    mutationLock.current = true
     setConfirmLoading(true)
     setConfirmError('')
     try {
@@ -366,6 +387,7 @@ export default function OwnerBeneficiariesPage() {
     } catch (err) {
       setConfirmError(translateApiError(err))
     } finally {
+      mutationLock.current = false
       setConfirmLoading(false)
     }
   }
@@ -414,6 +436,8 @@ export default function OwnerBeneficiariesPage() {
         </div>
       ),
     },
+    { key: 'assetCount', label: 'Số tài sản', render: row => `${row.assetCount} tài sản` },
+    { key: 'totalPercentage', label: 'Tổng tỷ lệ phân bổ', render: row => `${row.totalPercentage}%` },
     {
       key: 'allocations',
       label: 'Phân bổ hiệu lực',
@@ -430,7 +454,7 @@ export default function OwnerBeneficiariesPage() {
     {
       key: 'status',
       label: 'Trạng thái',
-      render: () => <StatusBadge status="Active" />,
+      render: () => <span>Đang được phân bổ</span>,
     },
     {
       key: 'actions',
@@ -555,6 +579,7 @@ export default function OwnerBeneficiariesPage() {
 
   const activeAffectedAssets = assets.filter((a) => !a.status || a.status === 'Active')
   const isDetailBusy = Boolean(selectedVaultId) && detailLoading
+  const detailUnavailable = isDetailBusy || Boolean(detailError)
 
   return (
     <>
@@ -565,7 +590,7 @@ export default function OwnerBeneficiariesPage() {
           <button
             type="button"
             className="av-btn is-sm"
-            disabled={!assets.length || !canEditVault}
+            disabled={detailUnavailable || !assets.length || !canEditVault}
             onClick={() => openAllocModal({ scope: 'asset' })}
           >
             <Plus size={16} aria-hidden="true" />
@@ -603,11 +628,11 @@ export default function OwnerBeneficiariesPage() {
         </div>
         <div className="av-vault-bar-right d-flex align-items-center gap-3 flex-wrap">
           <span>
-            Đã phân bổ đủ 100%: <strong>{completedAssetsCount}/{assets.length} tài sản</strong>
+            Đã phân bổ đủ 100%: <strong>{detailUnavailable ? '—' : `${completedAssetsCount}/${assets.length} tài sản`}</strong>
           </span>
           {selectedVaultId && (
             <Link className="own-text-link" to={`/owner/assets/vaults/${selectedVaultId}`}>
-              Xem điều kiện kích hoạt kho →
+              Xem mức độ sẵn sàng của kho →
             </Link>
           )}
         </div>
@@ -623,22 +648,22 @@ export default function OwnerBeneficiariesPage() {
       <div className="av-stat-grid">
         <div className="av-stat-card">
           <span className="av-stat-label">Người thụ hưởng hiệu lực</span>
-          <strong className="av-stat-value">{beneficiaries.length}</strong>
+          <strong className="av-stat-value">{detailUnavailable ? '—' : beneficiaries.length}</strong>
           <span className="av-stat-sub">Đang nhận phân bổ trong kho</span>
         </div>
         <div className="av-stat-card">
           <span className="av-stat-label">Tài sản đạt 100%</span>
-          <strong className="av-stat-value">{completedAssetsCount}</strong>
-          <span className="av-stat-sub">Đủ điều kiện kích hoạt kho</span>
+          <strong className="av-stat-value">{detailUnavailable ? '—' : completedAssetsCount}</strong>
+          <span className="av-stat-sub">Đã phân bổ đầy đủ</span>
         </div>
         <div className="av-stat-card">
           <span className="av-stat-label">Tài sản cần bổ sung</span>
-          <strong className="av-stat-value">{Math.max(0, assets.length - completedAssetsCount)}</strong>
+          <strong className="av-stat-value">{detailUnavailable ? '—' : Math.max(0, assets.length - completedAssetsCount)}</strong>
           <span className="av-stat-sub">Chưa phân bổ đủ 100%</span>
         </div>
         <div className="av-stat-card">
           <span className="av-stat-label">Lượt phân bổ hiệu lực</span>
-          <strong className="av-stat-value">{totalActiveAllocations}</strong>
+          <strong className="av-stat-value">{detailUnavailable ? '—' : totalActiveAllocations}</strong>
           <span className="av-stat-sub">Tổng lượt phân bổ đang áp dụng</span>
         </div>
       </div>
@@ -655,7 +680,7 @@ export default function OwnerBeneficiariesPage() {
             className={`av-filter-tab ${activeTab === 'assets' ? 'is-active' : ''}`.trim()}
             onClick={() => setActiveTab('assets')}
           >
-            Theo tài sản ({assets.length})
+            Theo tài sản ({detailUnavailable ? '—' : assets.length})
           </button>
           <button
             type="button"
@@ -664,7 +689,7 @@ export default function OwnerBeneficiariesPage() {
             className={`av-filter-tab ${activeTab === 'beneficiaries' ? 'is-active' : ''}`.trim()}
             onClick={() => setActiveTab('beneficiaries')}
           >
-            Danh sách người thụ hưởng ({beneficiaries.length})
+            Danh sách người thụ hưởng ({detailUnavailable ? '—' : beneficiaries.length})
           </button>
         </div>
 

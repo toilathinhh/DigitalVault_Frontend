@@ -36,7 +36,7 @@ export default function OwnerWorkspace() {
     navigate(`${location.pathname}?${next}`)
   }
   const reloadVaults = () => { vaults.reload(); selectedVault.reload() }
-  return <OwnerContext.Provider value={{ vaults, vaultId, vault, reloadVaults }}>
+  return <OwnerContext.Provider value={{ vaults, vaultId, vault, vaultResource: selectedVault, reloadVaults }}>
     <div className="own-workspace">
       <div className="own-workspace-top"><span><LockKeyhole size={14} /> Không gian chủ sở hữu</span>{USE_MOCK && <span className="own-mock">DỮ LIỆU MÔ PHỎNG · KHÔNG CÓ MÃ HÓA THẬT</span>}</div>
       <OwnerAsyncState resource={vaults}>

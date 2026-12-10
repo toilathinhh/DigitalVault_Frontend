@@ -1,32 +1,26 @@
-import axiosClient from './axiosClient'
+import axiosClient, { ApiError } from './axiosClient'
+
+const segment = encodeURIComponent
+const mismatch = () => new ApiError(502, 'Dữ liệu người thụ hưởng chưa khớp hợp đồng API.', { code: 'OWNER_CONTRACT_MISMATCH' })
 
 /** GET /vaults → VaultDtoPagedResult { items, page, pageSize, totalCount } */
-export async function getOwnerVaults(params = { page: 1, pageSize: 50 }) {
-  const res = await axiosClient.get('/vaults', { params })
+export async function getOwnerVaults(params = { page: 1, pageSize: 50 }, { signal } = {}) {
+  const res = await axiosClient.get('/vaults', { params, signal })
   return res.data
 }
 
 /** GET /vaults/{vaultId}/allocations → VaultAllocationsDto { vaultId, assets } */
-export async function getVaultAllocations(vaultId) {
-  const res = await axiosClient.get(`/vaults/${vaultId}/allocations`)
-  if (Array.isArray(res.data?.assets)) return res.data
+export async function getVaultAllocations(vaultId, { signal } = {}) {
+  const res = await axiosClient.get(`/vaults/${segment(vaultId)}/allocations`, { signal })
+  if (!Array.isArray(res.data?.assets) || res.data.assets.some(asset => !asset || !Array.isArray(asset.allocations))) throw mismatch()
+  return res.data
+}
 
-  const items = Array.isArray(res.data?.items) ? res.data.items : []
-  const assetsRes = await axiosClient.get(`/vaults/${vaultId}/assets`, { params: { page: 1, pageSize: 100 } })
-  const assetList = Array.isArray(assetsRes.data?.items) ? assetsRes.data.items : []
-  const grouped = assetList.map((asset) => {
-    const assetAllocs = items.filter((a) => String(a.assetId) === String(asset.id))
-    const totalPct = assetAllocs.reduce((sum, a) => sum + (Number(a.percentage) || (Number(a.points) || 0) / 100), 0)
-    return {
-      assetId: asset.id,
-      assetName: asset.name,
-      category: asset.category,
-      status: asset.status,
-      totalPercentage: Math.round(totalPct * 100) / 100,
-      allocations: assetAllocs,
-    }
-  })
-  return { vaultId, items, assets: grouped }
+/** GET /vaults/{vaultId}/beneficiaries → VaultBeneficiaryDto[] (summary, not allocation rows). */
+export async function getVaultBeneficiaries(vaultId, { signal } = {}) {
+  const res = await axiosClient.get(`/vaults/${segment(vaultId)}/beneficiaries`, { signal })
+  if (!Array.isArray(res.data) || res.data.some(row => !row || row.beneficiaryId == null || typeof row.fullName !== 'string' || typeof row.email !== 'string' || !Number.isInteger(row.assetCount) || row.assetCount < 0 || !Number.isFinite(row.totalPercentage) || row.totalPercentage < 0)) throw mismatch()
+  return res.data
 }
 
 /** POST /vaults/{vaultId}/assets/{assetId}/allocations → AllocationDto */

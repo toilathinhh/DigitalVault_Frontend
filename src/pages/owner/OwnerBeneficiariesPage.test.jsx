@@ -25,7 +25,7 @@ beforeEach(() => {
   resetOwnerDb()
   const vault = ownerDb().vaults.find((v) => v.ownerId === 6)
   const asset1 = ownerDb().assets.find((a) => a.vaultId === vault.id)
-  const asset2Id = '20000000-0000-4000-8000-000000000062'
+  const asset2Id = '62'
   ownerDb().assets.push({
     ...asset1,
     id: asset2Id,
@@ -34,7 +34,7 @@ beforeEach(() => {
     version: crypto.randomUUID(),
   })
   ownerDb().allocations.push({
-    id: 'alloc-mul-1',
+    id: '13',
     vaultId: vault.id,
     assetId: asset1.id,
     userId: 4,
@@ -46,7 +46,7 @@ beforeEach(() => {
     version: 'v1',
   })
 
-  const vault2Id = '10000000-0000-4000-8000-000000000066'
+  const vault2Id = '66'
   ownerDb().vaults.push({
     id: vault2Id,
     ownerId: 6,
@@ -57,7 +57,7 @@ beforeEach(() => {
     updatedAt: new Date().toISOString(),
   })
   ownerDb().assets.push({
-    id: '20000000-0000-4000-8000-000000000066',
+    id: '66',
     vaultId: vault2Id,
     name: 'Tài khoản Google Workspace & Tên miền',
     category: 'BusinessAccount',
@@ -82,7 +82,7 @@ describe('Quản lý người thụ hưởng & phân bổ tài sản (Owner)', (
 
     // Đổi sang kho thứ hai bằng dropdown Kho đang quản lý của không gian Owner
     const vaultSelect = screen.getByLabelText('Kho đang quản lý')
-    await user.selectOptions(vaultSelect, '10000000-0000-4000-8000-000000000066')
+    await user.selectOptions(vaultSelect, '66')
 
     expect(await screen.findByText('Tài khoản Google Workspace & Tên miền')).toBeInTheDocument()
   })

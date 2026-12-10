@@ -32,7 +32,7 @@ describe('Deployed Owner contract adapter — local fixtures, no live mutations'
   it('whitelists metadata writes, sends numeric percentages and retains absent secrets instead of clearing them', async () => {
     const { api, request } = setup({ id: 4, vaultId: 2 })
     await api.updateAsset('2', '4', { name: 'Metadata', category: 'BankAccount', description: '', version: 'version', secret: {}, ownerId: 99, status: 'Active' })
-    expect(request.mock.calls[0][2]).toEqual({ name: 'Metadata', category: 'BankAccount', description: '', version: 'version' })
+    expect(request.mock.calls[0][2]).toEqual({ name: 'Metadata', category: 'BankAccount', description: '', version: 'version', secret: {} })
     request.mockResolvedValueOnce({ allocationId: 6, beneficiaryId: 8, percentage: 33.33 })
     await api.allocate('2', '4', { email: 'synthetic@example.test', percentage: '33.33' })
     expect(request.mock.calls[1][2].percentage).toBe(33.33)
@@ -60,9 +60,9 @@ describe('Deployed Owner contract adapter — local fixtures, no live mutations'
     const timeline = setup([{ historyId: 1, action: 'OpenPendingExecutor', occurredAt: '2026-01-01' }])
     expect((await timeline.api.timeline('7')).events).toHaveLength(1)
   })
-  it('never calls undocumented readiness/activation/executor writes or unconfirmed step-up secret', async () => {
+  it('never calls the nonexistent activation operation', async () => {
     const { api, request } = setup({})
-    for (const method of ['readiness', 'activateVault', 'secret']) await expect(api[method]('2', '4')).rejects.toMatchObject({ code: 'OWNER_CAPABILITY_UNAVAILABLE' })
+    await expect(api.activateVault('2')).rejects.toMatchObject({ code: 'OWNER_CAPABILITY_UNAVAILABLE' })
     expect(request).not.toHaveBeenCalled()
   })
   it('filters metadata across real paged reads without sending unsupported search/category query keys', async () => {

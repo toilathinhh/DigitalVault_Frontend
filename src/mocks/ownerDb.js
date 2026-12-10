@@ -1,6 +1,6 @@
 // MOCK_ONLY: non-sensitive metadata in memory. Never persist business data in auth localStorage.
-const vaultId = (n) => `10000000-0000-4000-8000-${String(n).padStart(12, '0')}`
-const assetId = (n) => `20000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+const vaultId = String
+const assetId = String
 const now = () => new Date().toISOString()
 function seed() {
   return {
@@ -15,11 +15,12 @@ function seed() {
       { id: assetId(6), vaultId: vaultId(6), name: 'Tài sản cá nhân mẫu', category: 'Other', description: '', maskedIdentifier: 'Chưa có định danh', hasSecret: false, status: 'Active', version: crypto.randomUUID(), updatedAt: now() },
       { id: assetId(9), vaultId: vaultId(9), name: 'Hồ sơ đang bàn giao', category: 'Document', description: '', maskedIdentifier: 'Metadata mẫu', hasSecret: false, status: 'Active', version: crypto.randomUUID(), updatedAt: now() },
     ],
-    allocations: [], executors: {}, documents: [], life: {},
-    cases: [{ id: '30000000-0000-4000-8000-000000000001', ownerId: 1, vaultId: vaultId(9), vaultName: 'Kho đang bàn giao', status: 'Pending_Legal', createdAt: now(), source: 'ProofOfLifeOverdue' }],
+    allocations: [], executors: {}, documents: [], life: {}, secrets: {},
+    cases: [{ id: '1', ownerId: 1, vaultId: vaultId(9), vaultName: 'Kho đang bàn giao', status: 'Pending_Legal', createdAt: now(), source: 'ProofOfLifeOverdue' }],
     events: [], accessEvents: [],
   }
 }
 let state = seed()
 export const ownerDb = () => state
+export const nextOwnerId = field => String(Math.max(0, ...(state[field] || []).map(row => Number(row.id) || 0)) + 1)
 export function resetOwnerDb() { state = seed() }
