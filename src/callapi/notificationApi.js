@@ -1,91 +1,34 @@
-import axiosClient from './axiosClient'
+import axiosClient, { ApiError } from './axiosClient'
+import { getSessionRevision } from '../utils/tokenStorage'
 
 export const NOTIFICATION_UPDATED_EVENT = 'aeterna:notifications-updated'
-
 export function emitNotificationsUpdated() {
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new Event(NOTIFICATION_UPDATED_EVENT))
-  }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(NOTIFICATION_UPDATED_EVENT))
 }
 
-function inferCategory(type) {
-  const t = String(type || '').toLowerCase()
-  if (t.includes('handover') || t.includes('case') || t.includes('receipt') || t.includes('grant')) return 'Handover'
-  if (t.includes('legal') || t.includes('verif')) return 'Verification'
-  if (t.includes('asset') || t.includes('vault') || t.includes('alloc')) return 'Asset'
-  if (t.includes('security') || t.includes('otp') || t.includes('2fa') || t.includes('login')) return 'Security'
-  return 'System'
-}
-
-function normalizeNotification(item) {
-  if (!item) return item
-  const body = item.content ?? item.message ?? ''
-  const summary = item.summary ?? item.message ?? body
-  return {
-    ...item,
-    category: item.category || inferCategory(item.type),
-    priority: item.priority || 'Normal',
-    summary,
-    content: body,
-    referenceCode:
-      item.referenceCode ||
-      (item.relatedEntityType && item.relatedEntityId ? `${item.relatedEntityType}-${item.relatedEntityId}` : ''),
-  }
-}
-
-/** GET /notifications → hỗ trợ cả BE Swagger (`NotificationDtoPagedResult`) lẫn MSW mock. */
-export async function getNotifications(params = {}) {
-  const query = {
-    ...params,
-    Page: params.Page ?? params.page ?? 1,
-    PageSize: params.PageSize ?? params.pageSize ?? 20,
-  }
-  if (params.status === 'unread') query.IsRead = false
+/** NotificationDtoPagedResult: only the Backend's IsRead/Page/PageSize query is supported. */
+export async function getNotifications(params = {}, { signal } = {}) {
+  const query = { Page: params.Page ?? params.page ?? 1, PageSize: params.PageSize ?? params.pageSize ?? 20 }
+  if (typeof params.IsRead === 'boolean') query.IsRead = params.IsRead
+  else if (params.status === 'unread') query.IsRead = false
   else if (params.status === 'read') query.IsRead = true
-
-  const res = await axiosClient.get('/notifications', { params: query })
-  const data = res.data || {}
-  const items = Array.isArray(data.items) ? data.items.map(normalizeNotification) : []
-  const total = data.total ?? data.totalCount ?? items.length
-  const totalAll = data.totalAll ?? data.totalCount ?? total
-  const unreadCount = data.unreadCount ?? items.filter((n) => !n.isRead).length
-  const urgentUnreadCount =
-    data.urgentUnreadCount ??
-    items.filter((n) => !n.isRead && (n.priority === 'High' || n.priority === 'Critical')).length
-
-  return {
-    ...data,
-    items,
-    total,
-    totalAll,
-    unreadCount,
-    urgentUnreadCount,
-    page: data.page ?? query.Page,
-    pageSize: data.pageSize ?? query.PageSize,
-  }
+  const { data } = await axiosClient.get('/notifications', { params: query, signal })
+  if (!Array.isArray(data?.items) || !Number.isInteger(data.totalCount) || data.totalCount < 0) throw new ApiError(502, 'Dữ liệu thông báo chưa khớp định dạng hệ thống.')
+  return data
 }
 
-/** GET /notifications/unread-count → Swagger UnreadCountDto { count } (chuẩn hóa thêm unreadCount). */
-export async function getUnreadCount(role) {
-  const res = await axiosClient.get('/notifications/unread-count', {
-    params: role ? { role } : undefined,
-  })
-  const count = res.data?.count ?? res.data?.unreadCount ?? 0
-  return { count, unreadCount: count }
+/** UnreadCountDto counts the caller's inbox, across all roles. */
+export async function getUnreadCount({ signal } = {}) {
+  const { data } = await axiosClient.get('/notifications/unread-count', { signal })
+  if (!Number.isInteger(data?.count) || data.count < 0) throw new ApiError(502, 'Chưa nhận được số thông báo chưa đọc hợp lệ.')
+  return data
 }
-
-/** POST /notifications/{notificationId}/read → 204 No Content (BE thật) hoặc NotificationDto (mock). */
-export async function markNotificationRead(notificationId) {
-  const res = await axiosClient.post(`/notifications/${notificationId}/read`)
+async function markRead(path, { signal } = {}) {
+  const revision = getSessionRevision()
+  await axiosClient.post(path, undefined, { signal })
+  if (revision !== getSessionRevision()) throw Object.assign(new ApiError(401, 'Phiên đăng nhập đã thay đổi.'), { code: 'SESSION_CHANGED' })
   emitNotificationsUpdated()
-  return res.data ? normalizeNotification(res.data) : null
 }
-
-/** POST /notifications/read-all → 204 No Content (BE thật) hoặc { updatedCount } (mock). */
-export async function markAllNotificationsRead(role) {
-  const res = await axiosClient.post('/notifications/read-all', undefined, {
-    params: role ? { role } : undefined,
-  })
-  emitNotificationsUpdated()
-  return res.data || { updatedCount: 0 }
-}
+/** POST responses are 204. Refresh the list/count after a successful mutation. */
+export const markNotificationRead = (id, options) => markRead(`/notifications/${encodeURIComponent(id)}/read`, options)
+export const markAllNotificationsRead = options => markRead('/notifications/read-all', options)

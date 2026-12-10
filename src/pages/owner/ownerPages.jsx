@@ -4,9 +4,11 @@ import VaultsPage, { VaultDetailsPage } from './VaultsPage'
 import OwnerBeneficiariesPage from './OwnerBeneficiariesPage'
 import ExecutorAssignmentPage from './ExecutorAssignmentPage'
 import ProofOfLifePage from './ProofOfLifePage'
+import OwnerDashboardPage from './OwnerDashboardPage'
 import { OwnerActivityPage, OwnerHandoversPage, OwnerHandoverDetailsPage, OwnerPlansAuditPage } from './OwnerSupportingPages'
 
 export const ownerPages = {
+  dashboard: <OwnerDashboardPage />,
   assets: <AssetsPage />, beneficiaries: <OwnerBeneficiariesPage />, executor: <ExecutorAssignmentPage />,
   'proof-of-life': <ProofOfLifePage />, handovers: <OwnerHandoversPage />, security: <OwnerSecurityPage />,
   'activity-log': <OwnerActivityPage />,

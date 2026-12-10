@@ -19,7 +19,7 @@ async function loginAs(user, email) {
 const currentPath = () => screen.getByTestId('location').textContent
 
 describe('Thông báo nghiệp vụ', () => {
-  it('hiển thị số chưa đọc trên thanh bên, lọc và tìm kiếm đúng theo cổng Người thụ hưởng', async () => {
+  it('hiển thị số chưa đọc trên thanh bên và lọc theo trạng thái của tài khoản Người thụ hưởng', async () => {
     const user = userEvent.setup()
     renderApp('/')
     await loginAs(user, 'beneficiary@example.com')
@@ -41,16 +41,15 @@ describe('Thông báo nghiệp vụ', () => {
       expect(screen.queryByText('Biên nhận bàn giao BN-2025-072 đã hoàn tất lưu trữ')).not.toBeInTheDocument()
     })
 
-    const searchInput = screen.getByLabelText('Tìm kiếm thông báo')
-    await user.type(searchInput, 'HS-2026-003')
-
-    expect(await screen.findByText('Bạn có tài sản số mới được mở quyền bàn giao')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Tìm kiếm thông báo')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Đã đọc' }))
+    expect(await screen.findByText('Biên nhận bàn giao BN-2025-072 đã hoàn tất lưu trữ')).toBeInTheDocument()
     await waitFor(() => {
       expect(screen.queryByText('Nhắc nhở xác nhận biên nhận bàn giao BN-2026-014')).not.toBeInTheDocument()
     })
   })
 
-  it('xem chi tiết tự đánh dấu đã đọc, cập nhật huy hiệu và điều hướng đúng mục liên quan', async () => {
+  it('xem chi tiết tự đánh dấu đã đọc và cập nhật huy hiệu mà không dựng liên kết ngoài DTO', async () => {
     const user = userEvent.setup()
     renderApp('/')
     await loginAs(user, 'beneficiary@example.com')
@@ -66,8 +65,10 @@ describe('Thông báo nghiệp vụ', () => {
     expect(within(dialog).getByText(/mã biên nhận BN-2026-014/)).toBeInTheDocument()
     expect(await screen.findByLabelText('1 thông báo chưa đọc')).toHaveTextContent('1')
 
-    await user.click(within(dialog).getByRole('button', { name: /Đi tới mục liên quan/i }))
-    await waitFor(() => expect(currentPath()).toBe('/beneficiary/receipts'))
+    expect(within(dialog).queryByRole('button', { name: /Đi tới mục liên quan/i })).not.toBeInTheDocument()
+    await user.click(within(dialog).getAllByRole('button', { name: 'Đóng', exact: true }).at(-1))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(currentPath()).toBe('/beneficiary/notifications')
   })
 
   it('đánh dấu tất cả đã đọc làm sạch bộ đếm và tách biệt thông báo giữa các vai trò', async () => {

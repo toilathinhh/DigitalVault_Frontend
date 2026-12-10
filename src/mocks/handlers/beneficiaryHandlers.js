@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw'
 import { DEMO_OTP, db, persist } from '../db'
 import { userFromRequest } from '../helpers'
+import { markReceiptNotificationRead } from '../notificationInbox'
 
 const API = '*/api/v1/beneficiary'
 const TIMELINE_API = '*/api/v1/handover-cases/:caseId/timeline'
@@ -114,13 +115,7 @@ function syncCaseCompletionAndNotification(grant, user) {
     ]
   }
 
-  const notifs = db().notifications || []
-  notifs.forEach((n) => {
-    if (n.role === 'Beneficiary' && n.referenceCode === grant.receiptCode && !n.isRead) {
-      n.isRead = true
-      n.readAt = nowIso
-    }
-  })
+  markReceiptNotificationRead(user, grant.receiptCode)
 
   return requestAutoCompleted
 }

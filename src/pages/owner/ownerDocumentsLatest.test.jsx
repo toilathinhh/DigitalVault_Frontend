@@ -11,7 +11,7 @@ import { renderApp } from '../../test/renderApp'
 beforeEach(async () => {
   resetOwnerDb()
   const { tokens } = await auth.login('multi@example.com', DEMO_PASSWORD); saveTokens(tokens)
-  ownerDb().documents.push({ id: 'doc', assetId: ownerDb().assets.find(a => a.vaultId.endsWith('000006')).id, name: 'Synthetic.png', contentType: 'image/png', size: 12, createdAt: new Date().toISOString(), documentType: 'Other' })
+  ownerDb().documents.push({ id: '11', assetId: ownerDb().assets.find(a => a.vaultId === '6').id, name: 'Synthetic.png', contentType: 'image/png', size: 12, createdAt: new Date().toISOString(), documentType: 'Other' })
 })
 
 it('previews an authenticated blob with the shared modal and revokes its URL on close', async () => {

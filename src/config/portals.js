@@ -16,6 +16,7 @@ export const PORTALS = {
       {
         title: 'Kho di sản',
         items: [
+          { path: 'dashboard', label: 'Tổng quan', icon: LayoutDashboard },
           { path: 'assets', label: 'Tài sản của tôi', icon: Wallet },
           { path: 'beneficiaries', label: 'Người thụ hưởng', icon: Users },
           { path: 'executor', label: 'Người thi hành', icon: UserCheck },

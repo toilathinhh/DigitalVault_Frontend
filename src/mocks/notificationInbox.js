@@ -1,0 +1,31 @@
+import { db, persist } from './db'
+
+// Persist caller read flags only; role templates remain unchanged and private fields never enter the wire DTO.
+function templates(user) {
+  return db().notifications.flatMap((item, index) => user.roles.includes(item.role) ? [{ item, id: user.id * 10000 + index + 1 }] : [])
+}
+
+export function notificationInbox(user) {
+  const reads = db().notificationReads?.[user.id] || {}
+  return templates(user).map(({ item, id }) => ({
+    id, type: item.type || item.category || 'System', title: item.title,
+    message: item.message || item.content || item.summary || '', relatedEntityType: item.relatedEntityType ?? null,
+    relatedEntityId: item.relatedEntityId ?? null, isRead: reads[item.id] ?? item.isRead, createdAt: item.createdAt,
+  }))
+}
+
+function markTemplatesRead(user, items) {
+  const store = db()
+  store.notificationReads ||= {}
+  store.notificationReads[user.id] ||= {}
+  items.forEach(item => { store.notificationReads[user.id][item.id] = true })
+  persist()
+}
+
+export function markNotificationInboxRead(user, ids) {
+  markTemplatesRead(user, templates(user).filter(row => !ids || ids.includes(row.id)).map(row => row.item))
+}
+
+export function markReceiptNotificationRead(user, receiptCode) {
+  markTemplatesRead(user, templates(user).map(row => row.item).filter(item => item.role === 'Beneficiary' && item.referenceCode === receiptCode))
+}

@@ -5,6 +5,7 @@ import { getUnreadCount, NOTIFICATION_UPDATED_EVENT } from '../../callapi/notifi
 import { PORTALS } from '../../config/portals'
 import { useAuth } from '../../hooks/useAuth'
 import { ROLE_INFO, roleLabel } from '../../utils/roleRoutes'
+import { getSessionRevision } from '../../utils/tokenStorage'
 import Logo from '../common/Logo'
 import PortalSwitcher from './PortalSwitcher'
 import SeasonalToggle from '../common/SeasonalToggle'
@@ -20,7 +21,9 @@ export default function PortalLayout({ role, ownerTheme = false }) {
   const location = useLocation()
   const [openPath, setOpenPath] = useState(null)
   const sidebarRef = useRef(null), menuRef = useRef(null)
-  const [unreadCount, setUnreadCount] = useState(0)
+  const sessionRevision = getSessionRevision(), inboxIdentity = `${user?.userId}:${sessionRevision}`
+  const [unread, setUnread] = useState({ identity: '', count: 0 })
+  const unreadCount = unread.identity === inboxIdentity ? unread.count : 0
   // Menu tự đóng khi đổi trang: chỉ "mở" nếu vẫn đang ở trang lúc bấm mở.
   const open = openPath === location.pathname
   useEffect(() => {
@@ -46,10 +49,16 @@ export default function PortalLayout({ role, ownerTheme = false }) {
 
   useEffect(() => {
     let cancelled = false
+    let controller, generation = 0
+    const ownerId = user?.userId
     const loadUnread = () => {
-      getUnreadCount(role)
+      if (!ownerId) return
+      controller?.abort()
+      controller = new AbortController()
+      const current = ++generation
+      getUnreadCount({ signal: controller.signal })
         .then((res) => {
-          if (!cancelled) setUnreadCount(res?.unreadCount ?? 0)
+          if (!cancelled && current === generation && getSessionRevision() === sessionRevision) setUnread({ identity: inboxIdentity, count: res.count })
         })
         .catch(() => {})
     }
@@ -57,9 +66,10 @@ export default function PortalLayout({ role, ownerTheme = false }) {
     window.addEventListener(NOTIFICATION_UPDATED_EVENT, loadUnread)
     return () => {
       cancelled = true
+      controller?.abort()
       window.removeEventListener(NOTIFICATION_UPDATED_EVENT, loadUnread)
     }
-  }, [role])
+  }, [user?.userId, sessionRevision, inboxIdentity])
 
   // ProtectedRoute tự đưa về trang chủ khi phiên bị xóa.
   const onLogout = logout
