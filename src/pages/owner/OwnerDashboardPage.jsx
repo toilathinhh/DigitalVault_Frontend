@@ -31,7 +31,7 @@ export default function OwnerDashboardPage() {
         <Figures title="Người thi hành" rows={[
           ['Kho có người thi hành', data?.executor.vaultsWithExecutor], ['Kho chưa có người thi hành', data?.executor.vaultsWithoutExecutor],
         ]} />
-        <section className="own-panel own-pad"><h2>Điểm danh sự sống</h2><p className="own-status">{LIFE_STATUS[life?.status] || 'Trạng thái chưa được xác nhận'}</p><dl className="own-details">
+        <section className="own-panel own-pad"><h2>Duy trì kết nối</h2><p className="own-status">{LIFE_STATUS[life?.status] || 'Trạng thái chưa được xác nhận'}</p><dl className="own-details">
           <div><dt>Chu kỳ kiểm tra</dt><dd>{life?.intervalDays == null ? 'Chưa có dữ liệu' : `${life.intervalDays} ngày`}</dd></div>
           <div><dt>Thời gian chờ</dt><dd>{life?.graceDays == null ? 'Chưa có dữ liệu' : `${life.graceDays} ngày`}</dd></div>
           <div><dt>Xác nhận gần nhất · UTC+7</dt><dd>{dateLabel(life?.lastConfirmedAt)}</dd></div>

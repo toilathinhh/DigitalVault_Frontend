@@ -1,3 +1,4 @@
+import { translateApiError } from '../../utils/apiErrors'
 import { useEffect, useRef, useState } from 'react'
 import { ownerApi } from '../../callapi/ownerApi'
 import { dateLabel } from '../../utils/owner/rules'
@@ -22,7 +23,7 @@ function HaltForm({ caseId, onClose, onSuccess, onConflict }) {
       const response = await ownerApi.requestHaltOtp({ signal: request.signal })
       if (!request.signal.aborted && mounted.current) setExpiresAt(response.expiresAt)
     } catch (err) {
-      if (mounted.current && !request.signal.aborted) setError(err.status === 429 ? 'Yêu cầu quá nhiều lần. Vui lòng chờ rồi thử lại.' : err.message || 'Không thể gửi OTP.')
+      if (mounted.current && !request.signal.aborted) setError(err.status === 429 ? 'Yêu cầu quá nhiều lần. Vui lòng chờ rồi thử lại.' : translateApiError(err))
     } finally { requesting.current = false; if (mounted.current) setSending(false) }
   }
   return <OwnerDialog title="Dừng khẩn cấp hồ sơ bàn giao" confirmLabel="Xác nhận dừng" onClose={onClose} onConfirm={async () => {
@@ -38,7 +39,7 @@ function HaltForm({ caseId, onClose, onSuccess, onConflict }) {
       if (request.signal.aborted || !mounted.current) return false
       setOtp('')
       if (err.status === 409) onConflict()
-      throw new Error(err.status === 429 ? 'Yêu cầu quá nhiều lần. Vui lòng chờ trước khi thử lại.' : err.message || 'Không thể dừng hồ sơ. Kiểm tra trạng thái trước khi thử lại.', { cause: err })
+      throw new Error(err.status === 429 ? 'Yêu cầu quá nhiều lần. Vui lòng chờ trước khi thử lại.' : translateApiError(err), { cause: err })
     }
   }}>
     <div className="own-note">Thao tác khẩn cấp dừng quy trình bàn giao. Hệ thống sẽ kiểm tra quyền sở hữu, trạng thái hồ sơ và OTP trước khi xử lý.</div>

@@ -12,6 +12,7 @@ import PageHeader from '../../components/common/PageHeader'
 import StatusBadge from '../../components/common/StatusBadge'
 import { translateApiError } from '../../utils/apiErrors'
 import { formatDateTime } from '../../utils/formatters'
+import { caseStatusFromTimeline, caseStatusMeta } from '../../utils/handoverStatus'
 
 /** Trang theo dõi kho chỉ định (GET /beneficiary/designations) và tiến trình hồ sơ bàn giao (GET /beneficiary/inheritances + /timeline). */
 export default function BeneficiaryStatusPage() {
@@ -53,13 +54,13 @@ export default function BeneficiaryStatusPage() {
 
     const enrichedCases = rawCases.map((c, idx) => {
       const confirmedGrants = c.grants.filter((g) => g.status === 'Received').length
-      const allConfirmed = c.grants.length > 0 && confirmedGrants === c.grants.length
+      const timeline = timelines[idx] || []
       return {
         ...c,
         confirmedGrants,
         totalGrants: c.grants.length,
-        handoverStatus: allConfirmed ? 'Completed' : 'InProgress',
-        timeline: timelines[idx] || [],
+        handoverStatus: caseStatusFromTimeline(timeline),
+        timeline,
       }
     })
 
@@ -181,7 +182,7 @@ export default function BeneficiaryStatusPage() {
                     <span style={{ fontSize: 13.5, color: 'var(--av-text-soft)' }}>
                       Đã xác nhận <strong>{item.confirmedGrants}/{item.totalGrants}</strong> phần tài sản
                     </span>
-                    <StatusBadge status={item.handoverStatus} />
+                    <StatusBadge {...caseStatusMeta(item.handoverStatus)} />
                   </div>
                 </div>
 

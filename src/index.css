@@ -1,20 +1,18 @@
-/* ============ AeternaVault – phong cách tối giản đen trắng ============
-   Nguyên tắc: nền sáng, chữ đậm đen, nút bo tròn dạng viên thuốc,
-   một màu nhấn duy nhất (đen), tiêu đề lớn, khoảng trắng rộng, chữ 16px. */
+/* DigitalVault — chàm, tím và xanh ngọc. */
 :root {
-  --av-primary: #0a0a0a;
-  --av-primary-hover: #262626;
-  --av-primary-soft: #e4e4e7;
-  --av-primary-tint: #f4f4f5;
+  --av-primary: #25327b;
+  --av-primary-hover: #3730a3;
+  --av-primary-soft: #e0e7ff;
+  --av-primary-tint: #eef2ff;
   --av-accent: #10b981; /* chấm xanh nhỏ báo trạng thái "đang hoạt động" */
-  --av-bg: #fafafa;
+  --av-bg: #f6f8ff;
   --av-surface: #ffffff;
-  --av-text: #0a0a0a;
-  --av-text-soft: #3f3f46;
-  --av-text-faint: #71717a;
-  --av-border: #e4e4e7;
-  --av-border-strong: #d4d4d8;
-  --av-hover: #f4f4f5;
+  --av-text: #25327b;
+  --av-text-soft: #465078;
+  --av-text-faint: #66708c;
+  --av-border: #dce2f3;
+  --av-border-strong: #bac5e9;
+  --av-hover: #edf1ff;
   --av-red: #dc2626;
   --av-red-bg: #fef2f2;
   --av-red-border: #fecaca;
@@ -35,7 +33,7 @@
   --av-sidebar-w: 264px;
 
   --bs-primary: var(--av-primary);
-  --bs-primary-rgb: 10, 10, 10;
+  --bs-primary-rgb: 37, 50, 123;
   --bs-body-font-family: var(--av-font);
   --bs-body-font-size: 1rem;
   --bs-body-color: var(--av-text);
@@ -55,7 +53,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-:focus-visible { outline: 3px solid rgba(10, 10, 10, .25); outline-offset: 2px; }
+:focus-visible { outline: 3px solid rgba(79, 70, 229, .35); outline-offset: 2px; }
 
 .fs-13 { font-size: 13px; }
 .fs-14 { font-size: 14px; }
@@ -257,30 +255,6 @@ select.av-input { padding-right: 36px; }
     radial-gradient(ellipse 60% 50% at 50% 0%, #f4f4f5 0%, rgba(255, 255, 255, 0) 70%),
     var(--av-surface);
 }
-/* Lớp icon trang trí mờ phía sau phần mở đầu */
-.av-hero {
-  background:
-    radial-gradient(ellipse 70% 55% at 50% 0%, #eef1f5 0%, rgba(255, 255, 255, 0) 70%),
-    linear-gradient(180deg, #f7f8fa 0%, #ffffff 100%);
-}
-.av-hero > *:not(.av-hero-decor) { position: relative; z-index: 1; }
-.av-hero-decor { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.av-decor-item {
-  position: absolute; color: #94a3b8; opacity: .28;
-  transform: translate(-50%, -50%) rotate(var(--r, 0deg));
-  animation: av-float 9s ease-in-out infinite;
-}
-.av-decor-item svg { display: block; filter: drop-shadow(0 6px 10px rgba(148, 163, 184, .25)); }
-@keyframes av-float {
-  0%, 100% { transform: translate(-50%, -50%) rotate(var(--r, 0deg)); }
-  50% { transform: translate(-50%, calc(-50% - 10px)) rotate(var(--r, 0deg)); }
-}
-@media (prefers-reduced-motion: reduce) { .av-decor-item { animation: none; } }
-@media (max-width: 759.98px) {
-  .av-decor-item.is-desktop-only { display: none; }
-  .av-decor-item { opacity: .18; }
-}
-
 .av-pill {
   display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px;
   background: var(--av-surface); border: 1px solid var(--av-border); box-shadow: var(--av-shadow);
@@ -358,7 +332,7 @@ select.av-input { padding-right: 36px; }
 .av-cta-band .av-btn:hover { background: #e4e4e7; color: var(--av-primary); }
 
 /* Chân trang nền tối nhiều cột */
-.av-footer { background: #0a0a0a; color: #a1a1aa; padding: 72px 24px 32px; }
+.av-footer { background: #25327b; color: #a1a1aa; padding: 72px 24px 32px; }
 .av-footer-grid { display: grid; gap: 40px; grid-template-columns: 1fr; }
 @media (min-width: 640px) { .av-footer-grid { grid-template-columns: repeat(3, 1fr); } .av-footer-grid > :first-child { grid-column: 1 / -1; } }
 @media (min-width: 1024px) { .av-footer-grid { grid-template-columns: 1.6fr 1fr 1fr 1fr; } .av-footer-grid > :first-child { grid-column: auto; } }
@@ -1002,3 +976,20 @@ select.av-input { padding-right: 36px; }
 @media (max-width: 639.98px) {
   .av-2fa-summary { grid-template-columns: 1fr; }
 }
+/* Kho số: cấu trúc hồ sơ và lớp bảo vệ, không icon rải rác. */
+.av-hero { background: radial-gradient(ellipse at 15% 10%, #dce6ff 0, transparent 55%), radial-gradient(ellipse at 90% 70%, #d5f5ef 0, transparent 50%), #f6f8ff; isolation: isolate; }
+.av-hero-title .av-fade { background: linear-gradient(100deg, #4f46e5, #7c3aed 55%, #0f766e); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.av-icon-tile { background: #eef2ff; color: #4f46e5; }
+.av-explore-layout { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 1.15fr); gap: 28px; max-width: 1000px; margin: 36px auto 0; }
+.av-explore-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.av-explore-choices button { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; text-align: left; padding: 20px; border: 1px solid var(--av-border); border-radius: 18px; background: white; color: var(--av-text); font-weight: 600; }
+.av-explore-choices button > svg:last-child { align-self: flex-end; }
+.av-explore-choices button[aria-pressed=true] { border-color: #6366f1; background: #eef2ff; box-shadow: 0 0 0 1px #6366f1; }
+.av-explore-detail { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; border: 1px solid #c7d2fe; border-radius: 26px; padding: 36px; background: linear-gradient(150deg, #eef2ff, #f5f3ff 60%, #e6faf5); }
+.av-explore-detail h3 { font-size: 28px; margin: 0; }
+.av-explore-detail p { margin: 0; color: var(--av-text-soft); }
+.av-explore-symbol { padding: 23px; border-radius: 22px; background: #fff; color: #4f46e5; }
+.av-explore-security { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; }
+.av-explore-security svg { flex-shrink: 0; color: #0f766e; }
+.av-explore-detail .av-btn { margin-top: auto; white-space: normal; }
+@media (max-width: 700px) { .av-explore-layout { grid-template-columns: 1fr; } .av-explore-detail { padding: 24px; } .av-explore-choices button { padding: 16px; } }

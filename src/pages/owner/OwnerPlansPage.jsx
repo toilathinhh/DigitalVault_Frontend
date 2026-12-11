@@ -7,9 +7,10 @@ import PageHeader from '../../components/common/PageHeader'
 import StatusBadge from '../../components/common/StatusBadge'
 import { translateApiError } from '../../utils/apiErrors'
 import { formatDateTime } from '../../utils/formatters'
-import { formatDuration, formatStorage, formatVnd, isFreePlan, paymentStatusMeta, redirectTo, usagePercent } from '../../utils/payment'
+import { formatDuration, formatStorage, formatVnd, hasPaymentNumber, isFreePlan, paymentStatusMeta, redirectTo, usagePercent } from '../../utils/payment'
 import '../../styles/executor.css'
 import '../../styles/payment.css'
+import { USE_MOCK } from '../../utils/env'
 
 const PAGE_SIZE = 10
 
@@ -19,11 +20,11 @@ function UsageBar({ label, used, max, format }) {
     <div>
       <div className="pay-usage-label">
         <span>{label}</span>
-        <strong>{format(used)} / {format(max)}</strong>
+        <strong>{hasPaymentNumber(used) ? format(used) : 'Chưa có dữ liệu'} / {hasPaymentNumber(max) ? format(max) : 'Chưa có dữ liệu'}</strong>
       </div>
-      <div className={`pay-bar ${pct >= 100 ? 'is-full' : pct >= 80 ? 'is-high' : ''}`.trim()} role="progressbar" aria-label={label} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+      {pct !== null && <div className={`pay-bar ${pct >= 100 ? 'is-full' : pct >= 80 ? 'is-high' : ''}`.trim()} role="progressbar" aria-label={label} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
         <span style={{ width: `${pct}%` }} />
-      </div>
+      </div>}
     </div>
   )
 }
@@ -46,7 +47,8 @@ export default function OwnerPlansPage() {
     Promise.all([paymentApi.listPlans(), paymentApi.getMySubscription()])
       .then(([planList, mine]) => {
         if (cancelled) return
-        setPlans(planList ?? [])
+        if (!Array.isArray(planList)) throw new Error('Dữ liệu danh sách gói chưa hợp lệ.')
+        setPlans(planList)
         setSub(mine)
         setError('')
       })
@@ -63,7 +65,8 @@ export default function OwnerPlansPage() {
     paymentApi.listPayments({ page, pageSize: PAGE_SIZE })
       .then((res) => {
         if (cancelled) return
-        setHistory({ items: res?.items ?? [], totalCount: res?.totalCount ?? 0 })
+        if (!Array.isArray(res?.items) || !Number.isInteger(res.totalCount) || res.totalCount < 0) throw new Error('Dữ liệu lịch sử thanh toán chưa hợp lệ.')
+        setHistory({ items: res.items, totalCount: res.totalCount })
         setHistoryError('')
       })
       .catch((err) => {
@@ -83,6 +86,10 @@ export default function OwnerPlansPage() {
   }
 
   const pay = async (plan) => {
+    if (!Number.isInteger(plan?.id) || plan.id <= 0 || !hasPaymentNumber(plan.price) || plan.price <= 0) {
+      setPayError('Thông tin gói chưa đầy đủ. Vui lòng tải lại trước khi thanh toán.')
+      return
+    }
     setPayingId(plan.id)
     setPayError('')
     try {
@@ -101,13 +108,13 @@ export default function OwnerPlansPage() {
     { key: 'status', label: 'Trạng thái', render: (t) => <StatusBadge {...paymentStatusMeta(t.status)} /> },
     { key: 'transactionCode', label: 'Mã giao dịch', render: (t) => <span className="av-mono">{t.transactionCode ?? `#${t.transactionId}`}</span> },
     { key: 'bankCode', label: 'Ngân hàng', render: (t) => t.bankCode ?? '—' },
-    { key: 'failureReason', label: 'Ghi chú', render: (t) => (t.status === 'Failed' ? t.failureReason ?? 'Không thành công' : '—') },
+    { key: 'failureReason', label: 'Ghi chú', render: (t) => (t.status === 'Failed' ? 'Giao dịch không thành công' : '—') },
   ]
 
   return (
     <div className="ex-page">
       <PageHeader title="Gói dịch vụ" subtitle="Gói đang dùng, nâng cấp qua VNPay và lịch sử thanh toán." />
-      {error && <Alert>{error}</Alert>}
+      {USE_MOCK && <p className="own-note" role="status">CHẾ ĐỘ MÔ PHỎNG · Gói và giao dịch không phải dữ liệu thanh toán thật.</p>}{error && <Alert>{error}</Alert>}
 
       {sub && (
         <section className="av-panel" aria-labelledby="pay-current-title">
@@ -115,14 +122,14 @@ export default function OwnerPlansPage() {
             <div>
               <h2 id="pay-current-title" className="ex-panel-title mb-1">Gói hiện tại: {sub.planName}</h2>
               <p className="av-muted fs-14 mb-0">
-                {sub.isFree || !sub.endDate ? 'Gói miễn phí, không giới hạn thời gian.' : `Hiệu lực đến ${formatDateTime(sub.endDate)}.`}
+                {sub.isFree === true ? 'Gói miễn phí, không giới hạn thời gian.' : sub.endDate ? `Hiệu lực đến ${formatDateTime(sub.endDate)}.` : 'Chưa có dữ liệu thời hạn gói.'}
               </p>
             </div>
-            <StatusBadge {...(sub.isFree ? { label: 'Miễn phí', tone: 'neutral' } : { label: 'Đang hiệu lực', tone: 'success' })} />
+            <StatusBadge {...(sub.isFree === true ? { label: 'Miễn phí', tone: 'neutral' } : sub.endDate ? { label: 'Có thời hạn', tone: 'info' } : { label: 'Chưa có dữ liệu thời hạn', tone: 'neutral' })} />
           </div>
           <div className="pay-usage">
-            <UsageBar label="Số kho" used={sub.usage?.vaultCount ?? 0} max={sub.maxVaults} format={(n) => n} />
-            <UsageBar label="Dung lượng" used={sub.usage?.storageUsedBytes ?? 0} max={sub.maxStorageBytes} format={formatStorage} />
+            <UsageBar label="Số kho" used={sub.usage?.vaultCount} max={sub.maxVaults} format={(n) => n} />
+            <UsageBar label="Dung lượng" used={sub.usage?.storageUsedBytes} max={sub.maxStorageBytes} format={formatStorage} />
           </div>
         </section>
       )}
@@ -134,7 +141,7 @@ export default function OwnerPlansPage() {
         <Alert>{payError}</Alert>
         {!plans && !error ? <DataTable columns={[]} loading /> : (
           <div className="pay-plan-grid">
-            {(plans ?? []).map((plan) => {
+            {plans?.length === 0 && <p>Chưa có gói dịch vụ được cung cấp.</p>}{(plans ?? []).map((plan) => {
               const current = sub?.planId === plan.id
               const free = isFreePlan(plan)
               return (
@@ -145,13 +152,13 @@ export default function OwnerPlansPage() {
                   </div>
                   <div className="pay-price">
                     {free ? 'Miễn phí' : formatVnd(plan.price)}
-                    {!free && <small> / {formatDuration(plan.durationDays)}</small>}
+                    {!free && hasPaymentNumber(plan.price) && <small> / {formatDuration(plan.durationDays)}</small>}
                   </div>
                   <ul className="pay-limits">
-                    <li>Tối đa {plan.maxVaults} kho</li>
+                    <li>Tối đa {hasPaymentNumber(plan.maxVaults) ? `${plan.maxVaults} kho` : 'Chưa có dữ liệu'}</li>
                     <li>Dung lượng {formatStorage(plan.maxStorageBytes)}</li>
                   </ul>
-                  {!free && (
+                  {!free && hasPaymentNumber(plan.price) && Number.isInteger(plan.id) && plan.id > 0 && (
                     <button
                       type="button"
                       className="av-btn is-sm"

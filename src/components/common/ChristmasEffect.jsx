@@ -1,4 +1,4 @@
-const COUNTS = { light: 36, festive: 72, full: 90 }
+const COUNTS = { light: 24, festive: 40, full: 56 }
 const DEPTHS = [
   { name: 'back', minSize: 4, sizeRange: 1.5, seconds: 24, opacity: .46 },
   { name: 'middle', minSize: 5.5, sizeRange: 1.5, seconds: 17, opacity: .64 },
@@ -31,7 +31,7 @@ const FLAKES = Array.from({ length: COUNTS.full }, (_, index) => {
 })
 
 export default function ChristmasEffect({ level }) {
-  const glints = level === 'full' ? 8 : 4
+  const glints = level === 'full' ? 4 : 2
   return <div className="av-christmas" data-level={level} aria-hidden="true" inert>
     <div className="av-snowfield">
       {FLAKES.slice(0, COUNTS[level]).map((flake, index) => (

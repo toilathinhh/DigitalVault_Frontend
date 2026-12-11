@@ -4,7 +4,7 @@
 
 const ROLE_DESCRIPTIONS = {
   Admin: 'Quản trị người dùng, can thiệp quy trình bàn giao, xem nhật ký kiểm toán và cảnh báo bảo mật, cấu hình hệ thống. Không xem được bí mật của chủ sở hữu.',
-  Owner: 'Chủ kho di sản: quản lý tài sản số, phân bổ cho người thụ hưởng, chỉ định người thi hành, điểm danh sự sống và dừng hồ sơ mở nhầm.',
+  Owner: 'Chủ kho di sản: quản lý tài sản số, phân bổ cho người thụ hưởng, chỉ định người thi hành, duy trì kết nối và dừng hồ sơ mở nhầm.',
   Executor: 'Người được tin cậy giao thi hành: nhận phụ trách kho, mở hồ sơ bàn giao, nộp giấy chứng tử và bằng chứng, trao đổi với người thẩm định, bắt đầu bàn giao sau khi được duyệt.',
   LegalVerifier: 'Người thẩm định độc lập: xem xét giấy tờ, trao đổi với người thi hành, kiểm tra chữ ký số, ký duyệt, yêu cầu bổ sung hoặc từ chối.',
   Beneficiary: 'Người nhận di sản: xác thực OTP sau khi hồ sơ được mở bàn giao để xem bí mật tài sản, tải tài liệu và xác nhận đã nhận.',
@@ -50,7 +50,7 @@ const GROUPS = [
   }],
   ['Người thi hành & điểm danh', {
     'executors:nominate': 'Chỉ định người thi hành',
-    'proof-of-life:manage': 'Điểm danh sự sống và cài đặt chu kỳ',
+    'proof-of-life:manage': 'Duy trì kết nối và cài đặt chu kỳ',
   }],
   ['Phân công', {
     'assignments:accept': 'Nhận phụ trách kho',

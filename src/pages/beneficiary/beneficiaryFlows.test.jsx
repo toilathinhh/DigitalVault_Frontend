@@ -125,7 +125,7 @@ describe('Cổng Người thụ hưởng (Swagger /api/v1/beneficiary/*)', () =>
     expect(await screen.findByText('Không tìm thấy tài sản bàn giao')).toBeInTheDocument()
   })
 
-  it('cho phép xác nhận biên nhận qua POST /inheritances/{grantId}/receipt và tự động hoàn tất hồ sơ', async () => {
+  it('ghi nhận từng biên nhận qua POST /inheritances/{grantId}/receipt mà không tự hoàn tất hồ sơ', async () => {
     const user = userEvent.setup()
     renderApp('/')
     await loginBeneficiary(user)
@@ -143,6 +143,7 @@ describe('Cổng Người thụ hưởng (Swagger /api/v1/beneficiary/*)', () =>
     await user.click(confirmBtns[0])
 
     let modal = await screen.findByRole('dialog')
+    expect(within(modal).getByText(/Người thi hành thực hiện thao tác hoàn tất hồ sơ/i)).toBeInTheDocument()
     await user.type(
       within(modal).getByLabelText(/Ghi chú tiếp nhận/i),
       'Đã kiểm tra ví lạnh và lưu trữ cụm từ khôi phục an toàn.',
@@ -151,14 +152,18 @@ describe('Cổng Người thụ hưởng (Swagger /api/v1/beneficiary/*)', () =>
 
     expect(await screen.findByText(/Đã ghi nhận xác nhận biên nhận #/i)).toBeInTheDocument()
 
-    // Xác nhận nốt biên nhận thứ hai (grant 102) -> requestAutoCompleted = true
+    // Biên nhận cuối cùng vẫn không thay thế thao tác hoàn tất của Người thi hành.
     const remainingConfirmBtns = await screen.findAllByRole('button', { name: /Xác nhận nhận/i })
     await user.click(remainingConfirmBtns[0])
     modal = await screen.findByRole('dialog')
     await user.click(within(modal).getByRole('button', { name: /Xác nhận đã nhận bàn giao/i }))
 
-    expect(
-      await screen.findByText(/Tất cả tài sản trong hồ sơ đã hoàn tất bàn giao/i),
-    ).toBeInTheDocument()
+    expect(await screen.findByText(/Đã ghi nhận xác nhận biên nhận #/i)).toBeInTheDocument()
+    expect(screen.queryByText(/Tất cả tài sản trong hồ sơ đã hoàn tất bàn giao/i)).not.toBeInTheDocument()
+    expect(screen.queryByText('Hoàn tất', { exact: true })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Tiến trình bàn giao' }))
+    const currentCase = (await screen.findByText(/MÃ HỒ SƠ: HS-2026-003/i)).closest('section')
+    expect(within(currentCase).getByText('Đang bàn giao', { exact: true })).toBeInTheDocument()
+    expect(within(currentCase).queryByText('Hoàn tất', { exact: true })).not.toBeInTheDocument()
   })
 })

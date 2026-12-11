@@ -221,15 +221,16 @@ describe('Cổng Người thi hành – chi tiết hồ sơ', () => {
     // Đã duyệt → không còn ô nộp giấy tờ, chưa có tiến độ nhận.
     expect(screen.queryByLabelText('Giấy chứng tử')).not.toBeInTheDocument()
     expect(screen.queryByText(/đã nhận/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Hoàn tất bàn giao' })).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Bắt đầu bàn giao' }))
     const dialog = await screen.findByRole('dialog', { name: /Bắt đầu bàn giao/ })
     await user.click(within(dialog).getByRole('button', { name: 'Bắt đầu bàn giao' }))
 
     expect(await screen.findByText(/Đã bắt đầu bàn giao/)).toBeInTheDocument()
-    // Đang bàn giao: hồ sơ tự hoàn tất khi người thụ hưởng xác nhận, người thi hành không bấm hoàn tất.
+    // Completed is a separate server action available after release to the active assignee.
     expect(await screen.findByText('đã nhận 0/3')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Hoàn tất bàn giao/ })).not.toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Hoàn tất bàn giao' })).toBeInTheDocument()
     expect(executorDb().cases.find((c) => c.caseId === 505).status).toBe('In_Progress')
   })
 

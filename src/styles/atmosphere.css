@@ -1,0 +1,53 @@
+/* Ambient layer only: never changes text, controls, card surfaces or layout. */
+.av-landing, .av-shell { position: relative; isolation: isolate; }
+.av-landing { background: radial-gradient(ellipse at 0 0, #b7a06a20, transparent 36%), radial-gradient(ellipse at 100% 85%, #b7a06a18, transparent 38%), linear-gradient(140deg, #070c17, #0b1c2d 55%, #060b14); }
+.dv-atmosphere { position: fixed; inset: 0; z-index: -1; overflow: hidden; contain: strict; pointer-events: none; user-select: none; }
+.dv-atmosphere-haze { position: absolute; inset: 0; background: radial-gradient(ellipse at 0 8%, #c4a96a15, transparent 32%), radial-gradient(ellipse at 100% 90%, #c4a96a12, transparent 34%); }
+.dv-circuit { position: absolute; top: 0; bottom: 0; height: 100%; width: min(27vw, 340px); opacity: .38; }
+.dv-circuit-left { left: 0; }
+.dv-circuit-right { right: 0; transform: scaleX(-1); }
+.dv-circuit path { fill: none; vector-effect: non-scaling-stroke; }
+.dv-circuit-grid { stroke: #789da1; stroke-width: .4; opacity: .13; }
+.dv-circuit-track { stroke: #8ba7ac; stroke-width: .7; opacity: .45; }
+.dv-circuit-signal { stroke: #e1c78d; stroke-width: 1.1; stroke-dasharray: 5 480; animation: dv-data-flow 24s linear infinite; animation-delay: var(--circuit-delay); opacity: .7; }
+.dv-circuit-node { fill: #d7c18d; animation: dv-node-glow 7s ease-in-out infinite; animation-delay: var(--circuit-delay); }
+.av-sidebar .dv-atmosphere[data-variant=business] {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 100% 65%, #328ba716, transparent 66%);
+}
+.dv-atmosphere[data-variant=business] .dv-atmosphere-haze { display: none; }
+.dv-atmosphere[data-variant=business] .dv-circuit {
+  top: 16%;
+  bottom: auto;
+  width: 36%;
+  height: 79%;
+  opacity: .12;
+  mask-image: linear-gradient(180deg, transparent, black 25% 70%, transparent);
+}
+.dv-atmosphere[data-variant=business] .dv-circuit-left { display: none; }
+.dv-atmosphere[data-variant=business] .dv-circuit-grid { stroke: #77d2e8; opacity: .18; }
+.dv-atmosphere[data-variant=business] .dv-circuit-track { stroke: #71dcf3; opacity: .75; }
+.dv-atmosphere[data-variant=business] .dv-circuit-signal { stroke: #9ceaff; animation: none; opacity: .65; }
+.dv-atmosphere[data-variant=business] .dv-circuit-node { fill: #93e5f9; stroke: none; animation: none; opacity: .8; }
+@media (max-width: 991px) {
+  .dv-atmosphere[data-variant=business] .dv-circuit { width: 24%; opacity: .07; }
+}
+/* Existing dark text needs its existing light reading surface; navy remains at the edges. */
+.av-landing .av-hero { background: linear-gradient(90deg, transparent, #f6f8ff 18%, #f6f8ff 82%, transparent); }
+.av-landing .av-section { background: linear-gradient(90deg, transparent, #f6f8ff 12%, #f6f8ff 88%, transparent); }
+.av-landing .av-section.is-muted { background: linear-gradient(90deg, transparent, #eef2f8 12%, #eef2f8 88%, transparent); }
+.av-shell { background: radial-gradient(ellipse at 100% 0, #b7a06a0d, transparent 35%), linear-gradient(110deg, #091423, #111e2f); }
+.av-shell .av-content { background: var(--av-bg); }
+.av-main { position: relative; z-index: 0; }
+@keyframes dv-data-flow { from { stroke-dashoffset: 485; } to { stroke-dashoffset: 0; } }
+@keyframes dv-node-glow { 0%, 100% { opacity: .25; } 50% { opacity: .7; } }
+@media (max-width: 700px) {
+  .dv-circuit { width: 22vw; opacity: .25; }
+  .av-landing .av-hero, .av-landing .av-section { background: linear-gradient(90deg, transparent, #f6f8ff 5%, #f6f8ff 95%, transparent); }
+  .av-landing .av-section.is-muted { background: linear-gradient(90deg, transparent, #eef2f8 5%, #eef2f8 95%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dv-circuit-signal, .dv-circuit-node { animation: none; }
+  .dv-circuit-signal { opacity: .25; }
+}

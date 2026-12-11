@@ -1,7 +1,8 @@
 import { http, HttpResponse } from 'msw'
 import { DEMO_OTP, db, persist } from '../db'
 import { userFromRequest } from '../helpers'
-import { markReceiptNotificationRead } from '../notificationInbox'
+import { addWorkflowNotification, markReceiptNotificationRead } from '../notificationInbox'
+import { executorDb } from '../executorDb'
 
 const API = '*/api/v1/beneficiary'
 const TIMELINE_API = '*/api/v1/handover-cases/:caseId/timeline'
@@ -70,54 +71,25 @@ function toDocumentDto(doc) {
   }
 }
 
-function syncCaseCompletionAndNotification(grant, user) {
-  const allGrants = db().beneficiaryGrants || []
-  const siblings = allGrants.filter(
-    (item) => item.caseId === grant.caseId && item.beneficiaryUserId === user.id && RELEASED_GRANT_STATUSES.has(item.status),
-  )
-  const requestAutoCompleted = siblings.length > 0 && siblings.every((item) => item.status === 'Received')
+function recordReceiptAndNotifyExecutor(grant, user) {
   const nowIso = grant.receivedAt || new Date().toISOString()
-
-  if (requestAutoCompleted) {
-    siblings.forEach((item) => {
-      item.requestStatus = 'Completed'
-      item.vaultStatus = 'Closed'
-      const hasCompletedStep = item.timeline?.some((t) => t.toStatus === 'Completed')
-      if (!hasCompletedStep) {
-        item.timeline = [
-          ...(item.timeline || []),
-          {
-            historyId: Date.now(),
-            fromStatus: 'In_Progress',
-            toStatus: 'Completed',
-            action: 'Completed',
-            actorRole: 'Beneficiary',
-            actorName: user.fullName,
-            reason: `Tất cả tài sản thuộc hồ sơ ${grant.caseNumber} đã được xác nhận nhận bàn giao.`,
-            occurredAt: nowIso,
-          },
-        ]
-      }
-    })
-  } else {
-    grant.timeline = [
-      ...(grant.timeline || []),
-      {
-        historyId: Date.now(),
-        fromStatus: 'In_Progress',
-        toStatus: 'In_Progress',
-        action: 'ReceiptConfirmed',
-        actorRole: 'Beneficiary',
-        actorName: user.fullName,
-        reason: grant.receiptNote || `Đã xác nhận nhận bàn giao tài sản ${grant.assetName}.`,
-        occurredAt: nowIso,
-      },
-    ]
+  grant.timeline = [
+    ...(grant.timeline || []),
+    { historyId: Date.now(), fromStatus: grant.requestStatus, toStatus: grant.requestStatus, action: 'ReceiptConfirmed', actorRole: 'Beneficiary', actorName: user.fullName, reason: grant.receiptNote || `Đã xác nhận nhận bàn giao tài sản ${grant.assetName}.`, occurredAt: nowIso },
+  ]
+  // Stores contain independent demo fixtures. A repeated display number alone must never join cases.
+  const linkedCase = executorDb().cases.find(row => String(row.caseId) === String(grant.caseId) && String(row.vaultId) === String(grant.vaultId) && row.caseNumber === grant.caseNumber)
+  if (linkedCase?.status === 'In_Progress' && linkedCase.executorId != null) {
+    const siblings = (db().beneficiaryGrants || []).filter(row => String(row.caseId) === String(grant.caseId) && String(row.vaultId) === String(grant.vaultId) && row.caseNumber === grant.caseNumber && row.status !== 'Cancelled')
+    if (siblings.length && siblings.every(row => row.status === 'Received')) {
+      addWorkflowNotification(linkedCase.executorId, {
+        role: 'Executor', type: 'AllReceiptsConfirmed', title: 'Tất cả người thụ hưởng đã xác nhận nhận bàn giao',
+        message: `Tất cả người thụ hưởng của hồ sơ ${linkedCase.caseNumber} đã xác nhận nhận bàn giao. Bạn có thể hoàn tất hồ sơ khi công việc đã xong.`,
+        relatedEntityType: 'HandoverRequest', relatedEntityId: linkedCase.caseId,
+      })
+    }
   }
-
   markReceiptNotificationRead(user, grant.receiptCode)
-
-  return requestAutoCompleted
 }
 
 let nextChallengeId = 1000
@@ -298,7 +270,7 @@ export const beneficiaryHandlers = [
     grant.receiptId = ++nextReceiptId
     grant.receiptNote = (body?.note || '').trim() || null
 
-    const requestAutoCompleted = syncCaseCompletionAndNotification(grant, auth.user)
+    recordReceiptAndNotifyExecutor(grant, auth.user)
     persist()
 
     return HttpResponse.json({
@@ -309,7 +281,7 @@ export const beneficiaryHandlers = [
       assetName: grant.assetName,
       grantStatus: grant.status,
       requestStatus: grant.requestStatus,
-      requestAutoCompleted,
+      requestAutoCompleted: false,
       note: grant.receiptNote,
       confirmedAt: nowIso,
     })

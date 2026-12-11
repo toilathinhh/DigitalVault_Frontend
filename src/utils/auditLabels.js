@@ -37,7 +37,7 @@ const ENTITIES = {
   SecurityAlert: 'Cảnh báo bảo mật',
   Session: 'Phiên đăng nhập',
   Notification: 'Thông báo',
-  ProofOfLife: 'Điểm danh sự sống',
+  ProofOfLife: 'Duy trì kết nối',
 }
 
 /** Động từ chung, để ghép "Tạo" + "kho" cho mã dạng `Entity.Verb` chưa có trong ACTIONS. */

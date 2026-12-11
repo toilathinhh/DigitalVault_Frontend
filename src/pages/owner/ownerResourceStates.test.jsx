@@ -90,7 +90,7 @@ describe('Owner dependent resource states', () => {
     server.use(http.get('*/api/v1/owner/proof-of-life', () => HttpResponse.json({ status: 'UnrecognizedState', intervalDays: 90, graceDays: 30 })))
     renderApp('/owner/proof-of-life')
     await screen.findByText('Trạng thái chưa được xác nhận')
-    expect(screen.getByRole('button', { name: 'Tôi vẫn đang hoạt động', exact: true })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Xác nhận kết nối', exact: true })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Cấu hình chu kỳ', exact: true })).toBeDisabled()
   })
 })

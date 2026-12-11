@@ -325,10 +325,10 @@ export const ownerHandlers = [http.all('*/api/v1/*', async ({ request }) => {
         if ((ext === 'pdf' && new TextDecoder().decode(bytes.slice(0, 5)) !== '%PDF-') || (ext === 'png' && ![137,80,78,71,13,10,26,10].every((n,i) => bytes[i] === n)) || (['jpg','jpeg'].includes(ext) && !(bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255))) fail(415, 'Nội dung file không khớp định dạng khai báo.')
         const contentType = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', txt: 'text/plain' }[ext]
         const sha256 = [...new Uint8Array(await crypto.subtle.digest('SHA-256', content))].map(n => n.toString(16).padStart(2, '0')).join('')
-        const record = { id: nextOwnerId('documents'), assetId: asset.id, name: file.name, size: file.size, contentType, documentType, createdAt: iso(), sha256, content }
+        const record = { uploadedBy: user.id, id: nextOwnerId('documents'), assetId: asset.id, name: file.name, size: file.size, contentType, documentType, createdAt: iso(), sha256, content }
         store.documents.push(record); const { content: _content, ...metadata } = record; audit(user, 'Thêm tài liệu mẫu'); return json(metadata, 201)
       }
-      if (parts.length === 6 && method === 'DELETE') { editable(vault); const index = store.documents.findIndex(f => f.id === parts[5] && f.assetId === asset.id); if (index < 0) fail(404, 'Không tìm thấy tài liệu.'); store.documents.splice(index, 1); return new HttpResponse(null, { status: 204 }) }
+      if (parts.length === 6 && method === 'DELETE') { editable(vault); const index = store.documents.findIndex(f => f.id === parts[5] && f.assetId === asset.id); if (index < 0) fail(404, 'Không tìm thấy tài liệu.'); const removed = store.documents[index]; store.deletedDocumentUsage ||= {}; if (removed.uploadedBy != null) store.deletedDocumentUsage[removed.uploadedBy] = (store.deletedDocumentUsage[removed.uploadedBy] || 0) + removed.size; store.documents.splice(index, 1); return new HttpResponse(null, { status: 204 }) }
       if (parts[6] === 'content' && method === 'GET') { const file = files.find(f => f.id === parts[5]) || fail(404, 'Không tìm thấy tài liệu.'); return new HttpResponse(file.content, { headers: { 'Content-Type': file.contentType, 'Content-Disposition': "attachment; filename*=UTF-8''" + encodeURIComponent(file.name) } }) }
     }
     fail(404, 'Không tìm thấy endpoint.')

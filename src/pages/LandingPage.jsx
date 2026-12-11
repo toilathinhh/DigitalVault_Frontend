@@ -5,7 +5,11 @@ import {
   UserCheck, UserRound, Users,
 } from 'lucide-react'
 import LoadingScreen from '../components/common/LoadingScreen'
-import HeroDecor from '../components/landing/HeroDecor'
+import AssetExplorer from '../components/landing/AssetExplorer'
+import CircuitBackdrop from '../components/common/CircuitBackdrop'
+import CircuitAccent from '../components/common/CircuitAccent'
+import SeasonalDecoration from '../components/common/SeasonalDecoration'
+import { RoyalVaultEmblem } from '../components/common/RoyalOrnaments'
 import LandingFooter from '../components/landing/LandingFooter'
 import SiteHeader from '../components/landing/SiteHeader'
 import { useAuth } from '../hooks/useAuth'
@@ -16,13 +20,13 @@ import { getPortalPreference } from '../utils/tokenStorage'
 const STEPS = [
   { title: 'Ghi lại tài sản', text: 'Tạo kho và thêm tài khoản ngân hàng, ví crypto, mạng xã hội, giấy tờ quan trọng.' },
   { title: 'Chọn người nhận', text: 'Chỉ định người thụ hưởng kèm tỷ lệ, và một người thi hành lo thủ tục.' },
-  { title: 'Điểm danh định kỳ', text: 'Bấm xác nhận "tôi vẫn ổn" theo chu kỳ bạn chọn, chỉ mất vài giây.' },
+  { title: 'Duy trì kết nối định kỳ', text: 'Bấm xác nhận "tôi vẫn ổn" theo chu kỳ bạn chọn, chỉ mất vài giây.' },
   { title: 'Bàn giao an toàn', text: 'Khi bạn im lặng quá hạn, hồ sơ được thẩm định pháp lý rồi mới trao cho người thân.' },
 ]
 
 const FEATURES = [
   { icon: Lock, title: 'Mã hóa AES-256', text: 'Tài sản và giấy tờ được mã hóa trước khi lưu trữ.' },
-  { icon: HeartPulse, title: 'Điểm danh sự sống', text: 'Tự chọn chu kỳ và thời gian ân hạn trước khi bàn giao bắt đầu.' },
+  { icon: HeartPulse, title: 'Duy trì kết nối', text: 'Tự chọn chu kỳ và thời gian ân hạn trước khi bàn giao bắt đầu.' },
   { icon: Scale, title: 'Thẩm định pháp lý', text: 'Người thẩm định độc lập xem xét hồ sơ trước khi duyệt.' },
   { icon: FileSignature, title: 'Chữ ký số', text: 'Mọi bước nộp, duyệt và nhận tài sản đều có chữ ký số.' },
   { icon: Users, title: 'Nhiều người thụ hưởng', text: 'Chia tài sản theo tỷ lệ phần trăm rõ ràng cho từng người.' },
@@ -84,18 +88,21 @@ export default function LandingPage() {
 
   return (
     <div className="av-landing">
+      <CircuitBackdrop variant="landing" />
       <SiteHeader onLanding />
 
       <main ref={mainRef}>
         <section className="av-hero" aria-labelledby="hero-title">
-          <HeroDecor />
+          <CircuitAccent placement="hero" />
+          <SeasonalDecoration />
+          <div className="dv-hero-copy">
           <span className="av-pill"><span className="av-pill-dot" aria-hidden="true" />Nền tảng di sản số cho người Việt</span>
           <h1 id="hero-title" className="av-hero-title">
             Tài sản số của bạn <span className="av-fade">vẫn đến tay người thân.</span>
           </h1>
           <p className="av-hero-lead">
             Lưu tài khoản, giấy tờ và tài sản số trong kho mã hóa. Hệ thống chỉ bàn giao cho người bạn chọn
-            {' '}<strong>khi bạn không còn điểm danh.</strong>
+            {' '}<strong>khi bạn không còn xác nhận kết nối.</strong>
           </p>
           <div className="av-hero-cta">
             <Link className="av-btn is-lg" to="/register">
@@ -108,17 +115,11 @@ export default function LandingPage() {
             <li><KeyRound size={16} aria-hidden="true" />Xác thực hai lớp</li>
             <li><ShieldCheck size={16} aria-hidden="true" />Thẩm định pháp lý & ký số</li>
           </ul>
+          </div>
+          <RoyalVaultEmblem />
         </section>
 
-        <section className="av-section" aria-labelledby="problem-title">
-          <div className="av-narrow av-reveal">
-            <h2 id="problem-title" className="av-section-heading">Vấn đề</h2>
-            <p className="av-section-lead">
-              Di chúc giấy không nói gì về mật khẩu, ví crypto hay tài khoản mạng xã hội. Nếu có chuyện bất ngờ,
-              những thứ đó có thể bị khóa vĩnh viễn và người thân không biết bắt đầu từ đâu.
-            </p>
-          </div>
-        </section>
+        <AssetExplorer />
 
         <section id="cach-hoat-dong" className="av-section is-muted" aria-labelledby="how-title">
           <div className="av-container">

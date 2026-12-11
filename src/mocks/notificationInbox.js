@@ -2,7 +2,14 @@ import { db, persist } from './db'
 
 // Persist caller read flags only; role templates remain unchanged and private fields never enter the wire DTO.
 function templates(user) {
-  return db().notifications.flatMap((item, index) => user.roles.includes(item.role) ? [{ item, id: user.id * 10000 + index + 1 }] : [])
+  return db().notifications.flatMap((item, index) => user.roles.includes(item.role) && (item.recipientUserId == null || item.recipientUserId === user.id) ? [{ item, id: user.id * 10000 + index + 1 }] : [])
+}
+
+/** Dynamic workflow notices belong to a recipient, unlike the shared demo role templates. */
+export function addWorkflowNotification(recipientUserId, notification) {
+  const recipient = db().users.find(user => user.id === recipientUserId)
+  if (!recipient?.roles.includes(notification.role)) return
+  db().notifications.push({ ...notification, id: `workflow-${crypto.randomUUID()}`, recipientUserId, isRead: false, createdAt: new Date().toISOString() })
 }
 
 export function notificationInbox(user) {

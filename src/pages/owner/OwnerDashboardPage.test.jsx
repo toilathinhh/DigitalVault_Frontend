@@ -110,7 +110,7 @@ it.each(['Active', 'Warning', 'Triggered', 'Paused'])('renders the %s POL contra
   server.use(http.get('*/api/v1/owner/proof-of-life', () => HttpResponse.json({ ...dashboard.proofOfLife, status })))
   renderApp('/owner/proof-of-life')
   await screen.findByText('90 ngày')
-  expect(screen.getByRole('button', { name: 'Tôi vẫn đang hoạt động', exact: true })).toBeEnabled()
+  expect(screen.getByRole('button', { name: 'Xác nhận kết nối', exact: true })).toBeEnabled()
   expect(screen.getByRole('button', { name: 'Cấu hình chu kỳ', exact: true })).toBeEnabled()
   expect(screen.queryByText('Hạn phản hồi', { exact: true })).not.toBeInTheDocument()
   expect(screen.getByText(/Hệ thống chưa cung cấp thời hạn phản hồi chính thức/)).toBeInTheDocument()

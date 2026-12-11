@@ -19,7 +19,7 @@ describe('Owner independent features and vault pagination', () => {
   it('allows life confirmation even when the vault list is unavailable', async () => {
     server.use(http.get('*/api/v1/vaults', () => HttpResponse.json({ message: 'Vault service unavailable' }, { status: 503 })))
     const user = userEvent.setup(); renderApp('/owner/proof-of-life')
-    await user.click(await screen.findByRole('button', { name: 'Tôi vẫn đang hoạt động', exact: true }))
+    await user.click(await screen.findByRole('button', { name: 'Xác nhận kết nối', exact: true }))
     await user.click(await screen.findByRole('button', { name: 'Gửi xác nhận', exact: true }))
     expect(await screen.findByText('Đã ghi nhận xác nhận hoạt động.')).toBeInTheDocument()
   })

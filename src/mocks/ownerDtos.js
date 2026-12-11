@@ -20,7 +20,7 @@ const executor = (value, parentVault) => ({ vaultId: numberId(parentVault.id), v
 const life = row => ({ intervalDays: row.intervalDays, graceDays: row.graceDays, lastConfirmedAt: row.lastConfirmedAt, nextDueAt: row.nextDueAt, status: row.status })
 const caseRow = row => ({ id: numberId(row.id), vaultId: numberId(row.vaultId), vaultName: row.vaultName, status: row.status, requestType: row.requestType || (row.source === 'ProofOfLifeOverdue' ? 'DeadManSwitch' : row.source) || 'Manual', initiatedAt: row.createdAt, submittedAt: row.submittedAt ?? null, completedAt: row.completedAt ?? null })
 const audit = row => ({ id: numberId(row.id), timestamp: row.timestamp || row.occurredAt, action: row.action, entityType: row.entityType ?? null, entityId: numberId(row.entityId), result: row.result || row.outcome, ipAddress: row.ipAddress ?? null, entityName: row.entityName || row.resourceName || null })
-const access = row => ({ id: numberId(row.id), timestamp: row.timestamp || row.occurredAt, action: row.action, entityType: row.entityType ?? null, entityId: numberId(row.entityId), result: row.result || row.outcome, actorUserId: numberId(row.actorUserId), actorName: row.actorName ?? null })
+const access = row => ({ id: numberId(row.id), timestamp: row.timestamp || row.occurredAt, action: row.action, entityType: row.entityType ?? null, entityId: numberId(row.entityId), result: row.result || row.outcome, actorUserId: numberId(row.actorUserId), actorName: row.actorName ?? null, entityName: row.entityName ?? null })
 
 export function ownerWireDto(parts, method, value) {
   const route = parts.join('/')

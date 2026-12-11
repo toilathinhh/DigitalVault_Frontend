@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ownerStatusLabel, ownerTimelineLabel } from './labels'
 import { Link, useParams } from 'react-router-dom'
 import { Table } from 'react-bootstrap'
-import { GitBranch } from 'lucide-react'
+import { GitBranch, Info } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { useOwner } from '../../contexts/ownerContext'
 import { useOwnerResource } from '../../hooks/owner/useOwnerResource'
@@ -10,6 +10,7 @@ import { dateLabel } from '../../utils/owner/rules'
 import OwnerAsyncState from '../../components/owner/OwnerAsyncState'
 import OwnerAccessDateFilter from '../../components/owner/OwnerAccessDateFilter'
 import OwnerEmergencyHalt from '../../components/owner/OwnerEmergencyHalt'
+import OwnerAuditTable from '../../components/owner/OwnerAuditTable'
 
 function HistoryPagination({ resource, page, setPage, noun }) {
   if (!resource.data || resource.data.totalCount <= 20 && page === 1) return null
@@ -38,5 +39,5 @@ export function OwnerActivityPage() {
   const [accessDates, setAccessDates] = useState({})
   const activity = useOwnerResource('activity', tab === 'personal' ? { page, pageSize: 20 } : null), access = useOwnerResource('accessLog', tab === 'access' ? vaultId : null, { page, pageSize: 20, ...accessDates })
   const resource = tab === 'personal' ? activity : access
-  return <><header className="own-heading"><div><span className="own-eyebrow">THEO DÕI MINH BẠCH</span><h1>Nhật ký hoạt động</h1><p>Phân biệt hoạt động cá nhân với việc truy cập kho của các bên có quyền.</p></div></header><div className="own-tabs"><button aria-pressed={tab === 'personal'} onClick={() => { setTab('personal'); setPage(1) }}>Hoạt động của tôi</button><button aria-pressed={tab === 'access'} onClick={() => { setTab('access'); setPage(1) }}>Truy cập kho của tôi</button></div>{tab === 'access' && vaultId && <OwnerAccessDateFilter applied={accessDates} onApply={value => { setAccessDates(value); setPage(1) }} />}<>{tab === 'access' && !vaultId ? <section className="own-panel own-state"><h2>Chưa có kho lưu trữ</h2><p>Tạo kho để theo dõi lịch sử truy cập.</p><Link className="own-btn" to="/owner/assets/vaults">Quản lý kho</Link></section> : <OwnerAsyncState resource={resource} empty={resource.data?.items.length === 0 ? 'Chưa có hoạt động được ghi nhận' : null}><section className="own-panel own-table-wrap" tabIndex={0} role="region" aria-label="Nhật ký hoạt động"><Table><caption className="visually-hidden">{tab === 'personal' ? 'Hoạt động cá nhân' : 'Truy cập kho'}</caption><thead><tr><th>Thời gian · UTC+7</th><th>Người thực hiện</th><th>Tài nguyên</th><th>Hành động</th><th>Kết quả</th></tr></thead><tbody>{resource.data?.items.map(event => <tr key={event.id}><td>{dateLabel(event.occurredAt)}</td><td>{tab === 'personal' ? user?.fullName || 'Bạn' : event.actorName || 'Chưa có thông tin'}</td><td>{event.resourceName || 'Chưa có thông tin'}</td><td>{event.action}</td><td>{ownerStatusLabel(event.outcome)}</td></tr>)}</tbody></Table></section><HistoryPagination resource={resource} page={page} setPage={setPage} noun="Hoạt động" /></OwnerAsyncState>}</><p className="own-muted">Bộ lọc ngày áp dụng cho truy cập kho. Lọc theo loại hoạt động chưa được hỗ trợ. Nhật ký chỉ cho phép xem, không thể sửa hoặc xóa.</p></>
+  return <><header className="own-heading"><div><span className="own-eyebrow">THEO DÕI MINH BẠCH</span><h1>Nhật ký hoạt động</h1><p>Phân biệt hoạt động cá nhân với việc truy cập kho của các bên có quyền.</p></div></header><div className="own-tabs"><button aria-pressed={tab === 'personal'} onClick={() => { setTab('personal'); setPage(1) }}>Hoạt động của tôi</button><button aria-pressed={tab === 'access'} onClick={() => { setTab('access'); setPage(1) }}>Truy cập kho của tôi</button></div>{tab === 'access' && vaultId && <OwnerAccessDateFilter applied={accessDates} onApply={value => { setAccessDates(value); setPage(1) }} />}<>{tab === 'access' && !vaultId ? <section className="own-panel own-state"><h2>Chưa có kho lưu trữ</h2><p>Tạo kho để theo dõi lịch sử truy cập.</p><Link className="own-btn" to="/owner/assets/vaults">Quản lý kho</Link></section> : <OwnerAsyncState resource={resource} empty={resource.data?.items.length === 0 ? 'Chưa có hoạt động được ghi nhận' : null}><OwnerAuditTable events={resource.data?.items || []} personal={tab === 'personal'} actorName={user?.fullName || 'Bạn'} /><HistoryPagination resource={resource} page={page} setPage={setPage} noun="Hoạt động" /></OwnerAsyncState>}</><p className="own-audit-helper"><Info size={17} aria-hidden="true" /><span>Bộ lọc ngày áp dụng cho truy cập kho. Lọc theo loại hoạt động chưa được hỗ trợ. Nhật ký chỉ cho phép xem, không thể sửa hoặc xóa.</span></p></>
 }

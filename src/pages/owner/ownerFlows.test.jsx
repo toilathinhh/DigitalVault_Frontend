@@ -115,7 +115,7 @@ describe('Owner user journeys', () => {
   })
   it('renders server life state and refreshes after confirmation without client transitions', async () => {
     const user = userEvent.setup(); renderApp('/owner/proof-of-life')
-    const button = await screen.findByRole('button', { name: 'Tôi vẫn đang hoạt động', exact: true })
+    const button = await screen.findByRole('button', { name: 'Xác nhận kết nối', exact: true })
     await user.click(button)
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Gửi xác nhận', exact: true }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())

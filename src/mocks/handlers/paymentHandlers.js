@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import { findMockPlan, listAllMockPlans, listMockPlans, paymentDb, persistPaymentDb, recordSubscription } from '../paymentDb'
+import { ownerDb } from '../ownerDb'
 import { userFromRequest } from '../helpers'
 
 // Mock gọn cho tag Subscriptions + Payments (chỉ Chủ sở hữu). Cổng VNPay giả nằm ở trang /payment/mock-vnpay.
@@ -44,7 +45,7 @@ export const paymentHandlers = [
     return HttpResponse.json({
       planId: plan.id, planName: plan.name, isFree: !(plan.price > 0), maxVaults: plan.maxVaults, maxStorageBytes: plan.maxStorageBytes,
       startDate: sub?.startDate ?? null, endDate: sub?.endDate ?? null,
-      usage: { vaultCount: 1, storageUsedBytes: 256 * 1024 * 1024 },
+      usage: { vaultCount: ownerDb().vaults.filter(v => v.ownerId === user.id && !['Closed', 'Removed'].includes(v.status)).length, storageUsedBytes: ownerDb().documents.filter(d => d.uploadedBy === user.id).reduce((sum, d) => sum + d.size, ownerDb().deletedDocumentUsage?.[user.id] || 0) },
     })
   }),
 

@@ -47,6 +47,7 @@ describe('Owner secret lifecycle with synthetic transport', () => {
     const read = vi.spyOn(ownerApi, 'secret'), user = userEvent.setup()
     mount()
     const open = await screen.findByRole('button', { name: 'Xem thông tin bí mật', exact: true })
+    expect(screen.getByText('Bí mật chỉ hiện khi bấm Xem.')).toBeInTheDocument()
     expect(read).not.toHaveBeenCalled()
     await user.dblClick(open)
     const dialog = await screen.findByRole('dialog')

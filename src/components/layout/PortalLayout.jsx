@@ -8,6 +8,9 @@ import { ROLE_INFO, roleLabel } from '../../utils/roleRoutes'
 import { getSessionRevision } from '../../utils/tokenStorage'
 import Logo from '../common/Logo'
 import PortalSwitcher from './PortalSwitcher'
+import CircuitBackdrop from '../common/CircuitBackdrop'
+import CircuitAccent from '../common/CircuitAccent'
+import SeasonalDecoration from '../common/SeasonalDecoration'
 import SeasonalToggle from '../common/SeasonalToggle'
 
 function initials(name) {
@@ -77,6 +80,8 @@ export default function PortalLayout({ role, ownerTheme = false }) {
   return (
     <div className={`av-shell${ownerTheme ? ' av-owner' : ''}`}>
       <aside ref={sidebarRef} className={`av-sidebar ${open ? 'is-open' : ''}`} aria-label="Thanh điều hướng">
+        <CircuitBackdrop variant="business" />
+        <SeasonalDecoration />
         <div className="av-sidebar-logo">
           <Logo subtitle={portal.subtitle} />
           <button type="button" className="av-icon-btn av-sidebar-close" onClick={() => setOpenPath(null)} aria-label="Đóng menu">
@@ -134,12 +139,13 @@ export default function PortalLayout({ role, ownerTheme = false }) {
       </aside>
       <div className={`av-backdrop ${open ? 'is-open' : ''}`} onClick={() => setOpenPath(null)} aria-hidden="true" />
       <div className="av-main">
+        <CircuitAccent placement="workspace" layout={role === 'Owner' || role === 'Admin' ? 'dashboard' : 'workspace'} />
         <header className="av-topbar">
           <button ref={menuRef} type="button" className="av-icon-btn" onClick={() => setOpenPath(location.pathname)} aria-label="Mở menu" aria-expanded={ownerTheme ? open : undefined}>
             <Menu size={22} />
           </button>
           <Logo subtitle={roleLabel(role)} />
-          <SeasonalToggle />
+          <span className="av-seasonal-topbar"><SeasonalToggle /></span>
         </header>
         <main className="av-content">
           <Outlet />

@@ -132,7 +132,7 @@ export default function ReceiptDetailModal({ show, onHide, receipt, onConfirmed 
             maxLength={500}
           />
           <div className="mt-2" style={{ fontSize: 13, color: 'var(--av-text-soft)' }}>
-            Lưu ý: Sau khi xác nhận tất cả tài sản trong cùng hồ sơ, hồ sơ bàn giao sẽ tự động chuyển sang trạng thái Hoàn tất.
+            Xác nhận này ghi nhận phần tài sản bạn đã nhận. Người thi hành thực hiện thao tác hoàn tất hồ sơ.
           </div>
         </form>
       )}

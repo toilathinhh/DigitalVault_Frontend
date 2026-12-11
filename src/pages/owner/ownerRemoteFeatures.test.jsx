@@ -36,7 +36,7 @@ describe('Owner deployed-contract features using local MSW only', () => {
     server.use(http.get('*/api/v1/owner/proof-of-life', () => HttpResponse.json({ status: 'Paused', intervalDays: 90, graceDays: 30, lastConfirmedAt: null, nextDueAt: null })))
     const user = userEvent.setup(); renderApp('/owner/proof-of-life')
     await screen.findByText('Tạm dừng theo dõi', { exact: true })
-    expect(screen.getByRole('button', { name: 'Tôi vẫn đang hoạt động', exact: true })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Xác nhận kết nối', exact: true })).toBeEnabled()
     await user.click(screen.getByRole('button', { name: 'Cấu hình chu kỳ', exact: true }))
     expect(within(await screen.findByRole('dialog')).getByText(/lưu cấu hình lần đầu cũng ghi nhận xác nhận hoạt động/i)).toBeInTheDocument()
   })

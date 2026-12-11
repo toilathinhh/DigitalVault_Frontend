@@ -19,15 +19,16 @@ const ACTION_LABELS = Object.freeze({
   ReleaseGrants: 'Mở khóa quyền tiếp nhận cho người thụ hưởng',
   ReceiptConfirmed: 'Người thụ hưởng xác nhận biên nhận',
   Completed: 'Hoàn tất bàn giao toàn bộ hồ sơ',
+  CompleteHandover: 'Hoàn tất bàn giao toàn bộ hồ sơ',
   Rejected: 'Từ chối hồ sơ bàn giao',
 })
 
 function resolveStageIndex(handoverStatus) {
-  if (handoverStatus === 'Completed' || handoverStatus === 'Received' || handoverStatus === 'Closed') return 4
+  if (handoverStatus === 'Completed') return 4
   if (handoverStatus === 'InProgress' || handoverStatus === 'In_Progress' || handoverStatus === 'Released') return 3
   if (handoverStatus === 'Approved') return 2
   if (handoverStatus === 'PendingVerification' || handoverStatus === 'Pending_Legal' || handoverStatus === 'UnderHandover') return 1
-  return 0
+  return handoverStatus === 'Draft' || handoverStatus === 'Pending_Executor' ? 0 : -1
 }
 
 function normalizeEvent(item, idx) {
@@ -47,7 +48,7 @@ function normalizeEvent(item, idx) {
 /** Thanh 4 chặng tiến trình bàn giao và dòng thời gian sự kiện kiểm toán (hỗ trợ DTO timeline của BE thật). */
 export default function InheritanceProgressTimeline({ handoverStatus, timeline = [] }) {
   const activeIdx = resolveStageIndex(handoverStatus)
-  const isCompleted = handoverStatus === 'Completed' || handoverStatus === 'Received' || handoverStatus === 'Closed'
+  const isCompleted = handoverStatus === 'Completed'
   const events = timeline.map(normalizeEvent)
 
   return (

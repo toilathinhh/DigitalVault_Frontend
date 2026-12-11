@@ -134,14 +134,17 @@ it('shows the real Plans page instead of a generic implementation placeholder', 
 
 it('renders scoped access actor and safe resource metadata instead of a fixed empty log', async () => {
   ownerDb().accessEvents = [
-    { id: '15', vaultId, actorName: 'Người truy cập mẫu', entityType: 'Asset', entityId: 6, action: 'Xem hồ sơ', outcome: 'Success', occurredAt: new Date().toISOString() },
+    { id: '15', vaultId, actorName: 'Người truy cập mẫu', entityName: 'Hồ sơ hưu trí mẫu', entityType: 'Asset', entityId: 6, action: 'Xem hồ sơ', outcome: 'Success', occurredAt: new Date().toISOString() },
+    { id: '17', vaultId, actorName: 'Người truy cập thứ hai', entityName: '  ', resourceName: 'Tên không thuộc contract', entityType: 'Asset', entityId: 7, action: 'Xem hồ sơ', outcome: 'Success', occurredAt: new Date().toISOString() },
     { id: '16', vaultId: '99', actorName: 'Foreign actor', resourceName: 'Foreign resource', action: 'Download', outcome: 'Success', occurredAt: new Date().toISOString() },
   ]
   const user = userEvent.setup(); mount('/owner/activity-log')
   await screen.findByLabelText('Kho đang quản lý')
   await user.click(await screen.findByRole('button', { name: 'Truy cập kho của tôi', exact: true }))
   expect(await screen.findByText('Người truy cập mẫu', { exact: true })).toBeInTheDocument()
-  expect(screen.getByText('Tài sản #6', { exact: true })).toBeInTheDocument()
+  expect(screen.getByText('Hồ sơ hưu trí mẫu', { exact: true })).toBeInTheDocument()
+  expect(screen.getByRole('row', { name: /Người truy cập thứ hai/ })).toHaveTextContent('Chưa có thông tin')
+  expect(screen.queryByText('Tên không thuộc contract')).not.toBeInTheDocument()
   expect(screen.getByRole('region', { name: 'Nhật ký hoạt động', exact: true })).toHaveAttribute('tabindex', '0')
   expect(screen.queryByText('Foreign actor')).not.toBeInTheDocument()
 })

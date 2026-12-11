@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { SeasonalContext, SEASONAL_LEVELS } from './seasonalContext'
-import ChristmasEffect from '../components/common/ChristmasEffect'
-import SeasonalEffectBoundary from '../components/common/SeasonalEffectBoundary'
 import '../styles/seasonal.css'
 
 const KEY = 'aeterna.christmas.enabled'
@@ -38,6 +36,5 @@ export default function SeasonalEffectProvider({ children }) {
   const value = useMemo(() => ({ level, reducedMotion, selectLevel }), [level, reducedMotion, selectLevel])
   return <SeasonalContext.Provider value={value}>
     {children}
-    {level !== 'off' && !reducedMotion && <SeasonalEffectBoundary><ChristmasEffect level={level} /></SeasonalEffectBoundary>}
   </SeasonalContext.Provider>
 }

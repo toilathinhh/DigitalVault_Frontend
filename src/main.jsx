@@ -7,6 +7,7 @@ import App from './App'
 import { AuthProvider } from './contexts/AuthContext'
 import SeasonalEffectProvider from './contexts/SeasonalEffectProvider'
 import { USE_MOCK } from './utils/env'
+import './styles/royal.css'
 
 async function enableMocking() {
   if (!USE_MOCK) return

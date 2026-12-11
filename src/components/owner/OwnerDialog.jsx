@@ -1,3 +1,4 @@
+import { translateApiError } from '../../utils/apiErrors'
 import { useRef, useState } from 'react'
 import AvModal from '../common/AvModal'
 import Alert from '../common/Alert'
@@ -18,7 +19,7 @@ export default function OwnerDialog({ title, children, confirmLabel = 'Xác nh�
   async function submit() {
     if (pending.current) return
     pending.current = true; setBusy(true); setError('')
-    try { const result = await onConfirm(); if (result !== false) onClose() } catch (err) { setError(err.message || 'Không thể hoàn tất. Kiểm tra kết nối và thử lại.') }
+    try { const result = await onConfirm(); if (result !== false) onClose() } catch (err) { setError(translateApiError(err)) }
     finally { pending.current = false; setBusy(false) }
   }
   return <AvModal show onKeyDown={trapTab} closeDisabled={busy} onHide={busy ? undefined : onClose} title={title} className="own-modal" footer={<><button className="own-btn secondary" onClick={busy ? onCancelPending : onClose} disabled={busy && !onCancelPending}>{busy && onCancelPending ? 'Dừng gửi' : 'Hủy'}</button><button className="own-btn" onClick={submit} disabled={busy}>{busy ? 'Đang xử lý…' : confirmLabel}</button></>}><Alert>{error}</Alert><fieldset disabled={busy} className="border-0 p-0 m-0">{children}</fieldset></AvModal>

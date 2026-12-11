@@ -4,10 +4,11 @@ import { useAuth } from '../../hooks/useAuth'
 import { getSessionRevision } from '../../utils/tokenStorage'
 import { secretError, secretFromFields } from '../../utils/owner/secret'
 import OwnerDialog from './OwnerDialog'
-import OwnerSecretFields from './OwnerSecretFields'
+import OwnerTypedSecretFields from './OwnerTypedSecretFields'
+import { assetFieldLabel, validateAssetFields } from '../../utils/owner/assetFields'
 import AvModal from '../common/AvModal'
 
-function SecretRequest({ vaultId, assetId, onRetry }) {
+function SecretRequest({ vaultId, assetId, category, onRetry }) {
   const [state, setState] = useState({ loading: true, data: null, error: null })
   const [visible, setVisible] = useState(false)
   useEffect(() => {
@@ -27,7 +28,7 @@ function SecretRequest({ vaultId, assetId, onRetry }) {
   return <>
     {!entries.length ? <p>Tài sản chưa có thông tin bí mật.</p> : <>
       <button className="own-btn secondary" onClick={() => setVisible(value => !value)}>{visible ? 'Che giá trị' : 'Hiện giá trị'}</button>
-      {entries.map(([key, value]) => <label className="own-field" key={key}>{key}<input aria-label={`Giá trị ${key}`} type={visible ? 'text' : 'password'} readOnly value={value} autoComplete="off" spellCheck={false} /></label>)}
+      {entries.map(([key, value]) => <label className="own-field" key={key}>{assetFieldLabel(category, key)}<input aria-label={`Giá trị ${assetFieldLabel(category, key)}`} type={visible ? 'text' : 'password'} readOnly value={value} autoComplete="off" spellCheck={false} /></label>)}
     </>}
     <p className="own-muted">Đóng cửa sổ sẽ xóa thông tin đã tải khỏi màn hình. Không chia sẻ hoặc lưu trên thiết bị dùng chung.</p>
   </>
@@ -39,6 +40,8 @@ function SecretEditor({ vaultId, asset, clear, onClose, onSaved }) {
   useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
   return <OwnerDialog title={clear ? 'Xóa thông tin bí mật?' : 'Thay thông tin bí mật'} confirmLabel={clear ? 'Xác nhận xóa bí mật' : 'Lưu thông tin bí mật'} onClose={onClose} onConfirm={async () => {
     if (!clear && !fields.length) throw new Error('Thêm ít nhất một trường để thay thông tin bí mật.')
+    const invalid = !clear && validateAssetFields(asset.category, fields)
+    if (invalid) throw new Error(invalid)
     const secret = clear ? {} : secretFromFields(fields)
     const revision = getSessionRevision()
     try {
@@ -51,7 +54,7 @@ function SecretEditor({ vaultId, asset, clear, onClose, onSaved }) {
     setFields([])
     onSaved()
   }}>
-    {clear ? <p>Toàn bộ trường bí mật của tài sản này sẽ được xóa. Thông tin hồ sơ và phân bổ được giữ lại.</p> : <><p>Nhập toàn bộ thông tin mới để thay thế. Không cần tải bí mật hiện tại để chỉnh sửa.</p><OwnerSecretFields fields={fields} onChange={setFields} /></>}
+    {clear ? <p>Toàn bộ trường bí mật của tài sản này sẽ được xóa. Thông tin hồ sơ và phân bổ được giữ lại.</p> : <><p>Nhập toàn bộ thông tin mới để thay thế. Không cần tải bí mật hiện tại để chỉnh sửa.</p><OwnerTypedSecretFields category={asset.category} fields={fields} onChange={setFields} /></>}
   </OwnerDialog>
 }
 
@@ -61,13 +64,13 @@ export default function OwnerAssetSecret({ vaultId, asset, editable, onRefresh }
   const identity = `${ownerId}:${vaultId}:${asset.id}`
   return <section className="own-panel own-pad">
     <h2>Thông tin bí mật</h2>
-    <p>{asset.hasSecret ? 'Đã có thông tin bí mật. Nội dung được che và chỉ tải khi bạn mở.' : 'Tài sản chưa có thông tin bí mật.'}</p>
+    <p>{asset.hasSecret ? 'Bí mật chỉ hiện khi bấm Xem.' : 'Tài sản chưa có thông tin bí mật.'}</p>
     <div className="own-inline-actions">
       <button className="own-btn secondary" onClick={() => { setAttempt(0); setMode('read') }}>Xem thông tin bí mật</button>
       <button className="own-btn secondary" disabled={!editable} onClick={() => setMode('replace')}>Thay thông tin bí mật</button>
       <button className="own-btn danger" disabled={!editable || !asset.hasSecret} onClick={() => setMode('clear')}>Xóa thông tin bí mật</button>
     </div>
-    {mode === 'read' && <AvModal key={identity} show title="Thông tin bí mật của tài sản" onHide={() => setMode(null)} className="own-modal" footer={<button className="own-btn secondary" onClick={() => setMode(null)}>Đóng thông tin bí mật</button>}><SecretRequest key={`${identity}:${attempt}`} vaultId={vaultId} assetId={asset.id} onRetry={() => setAttempt(n => n + 1)} /></AvModal>}
+    {mode === 'read' && <AvModal key={identity} show title="Thông tin bí mật của tài sản" onHide={() => setMode(null)} className="own-modal" footer={<button className="own-btn secondary" onClick={() => setMode(null)}>Đóng thông tin bí mật</button>}><SecretRequest key={`${identity}:${attempt}`} vaultId={vaultId} assetId={asset.id} category={asset.category} onRetry={() => setAttempt(n => n + 1)} /></AvModal>}
     {(mode === 'replace' || mode === 'clear') && <SecretEditor key={`${identity}:${mode}`} vaultId={vaultId} asset={asset} clear={mode === 'clear'} onClose={() => setMode(null)} onSaved={() => { setMode(null); onRefresh() }} />}
   </section>
 }
