@@ -60,7 +60,7 @@ const GROUPS = [
     'handover:open': 'Mở hồ sơ bàn giao',
     'handover:accept': 'Tiếp nhận hồ sơ',
     'handover:decline': 'Từ chối tiếp nhận hồ sơ',
-    'handover:upload-documents': 'Nộp giấy chứng tử, giấy tờ',
+    'handover:upload-documents': 'Nộp giấy tờ (giấy chứng tử nếu có)',
     'handover:submit-legal': 'Gửi thẩm định pháp lý',
     'handover:release': 'Bắt đầu bàn giao',
     'handover:conversation': 'Trao đổi trong hồ sơ',

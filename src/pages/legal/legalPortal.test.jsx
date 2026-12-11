@@ -83,6 +83,21 @@ describe('Cổng Người thẩm định – quyết định', () => {
     expect(caseStatus(503)).toBe('Approved')
   })
 
+  it('legalDetail_ApproveCaseWithoutDeathCertificate_Succeeds', async () => {
+    const user = userEvent.setup()
+    // Hồ sơ không nộp giấy chứng tử (không bắt buộc).
+    const c = executorDb().cases.find((x) => x.caseId === 503)
+    c.documents = c.documents.filter((d) => d.documentType !== 'DeathCertificate')
+    await openCase(user, 503)
+
+    await user.click(screen.getByRole('button', { name: 'Duyệt' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByPlaceholderText(/Giấy tờ hợp lệ/)).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Duyệt hồ sơ' }))
+    expect(await screen.findByText(/Đã duyệt hồ sơ/)).toBeInTheDocument()
+    expect(caseStatus(503)).toBe('Approved')
+  })
+
   it('legalDetail_RejectAndRequestInfo_RequireComment', async () => {
     const user = userEvent.setup()
     await openCase(user, 503)

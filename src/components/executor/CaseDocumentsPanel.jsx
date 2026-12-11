@@ -55,7 +55,7 @@ function UploadRow({ label, buttonLabel, busy, onUpload, extra }) {
 }
 
 /**
- * Giấy tờ của hồ sơ: danh sách + tải về; khi `editable` thì cho nộp giấy chứng tử và giấy tờ khác.
+ * Giấy tờ của hồ sơ: danh sách + tải về; khi `editable` thì cho nộp giấy chứng tử (không bắt buộc) và giấy tờ khác.
  * onUploaded(doc) để trang cha tải lại hồ sơ.
  */
 export default function CaseDocumentsPanel({ caseId, documents, editable, onUploaded }) {
@@ -65,7 +65,6 @@ export default function CaseDocumentsPanel({ caseId, documents, editable, onUplo
   const [info, setInfo] = useState('')
   const [docType, setDocType] = useState(DOCUMENT_TYPES[0].value)
   const [downloadingId, setDownloadingId] = useState(null)
-  const hasDeathCertificate = documents.some((d) => d.documentType === 'DeathCertificate')
 
   const upload = async (kind, file) => {
     setBusy(kind)
@@ -147,11 +146,8 @@ export default function CaseDocumentsPanel({ caseId, documents, editable, onUplo
 
       {editable && (
         <div className="ex-upload">
-          {!hasDeathCertificate && (
-            <Alert variant="mock">Hồ sơ chưa có giấy chứng tử. Nên nộp trước khi gửi thẩm định.</Alert>
-          )}
           <UploadRow
-            label="Giấy chứng tử"
+            label="Giấy chứng tử (không bắt buộc)"
             buttonLabel="Nộp giấy chứng tử"
             busy={busy === 'death'}
             onUpload={(file) => upload('death', file)}

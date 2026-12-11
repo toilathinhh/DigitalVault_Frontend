@@ -256,7 +256,7 @@ export default function ExecutorCaseDetailPage() {
         onHide={close}
         onConfirm={() => run(() => executorApi.acceptCase(c.caseId), 'Đã tiếp nhận hồ sơ. Hãy nộp giấy tờ rồi gửi thẩm định.')}
         title="Tiếp nhận hồ sơ"
-        message={`Tiếp nhận hồ sơ ${c.caseNumber}. Sau đó bạn nộp giấy chứng tử, giấy tờ liên quan và gửi thẩm định.`}
+        message={`Tiếp nhận hồ sơ ${c.caseNumber}. Sau đó bạn nộp giấy tờ liên quan (giấy chứng tử nếu có) và gửi thẩm định.`}
         confirmLabel="Tiếp nhận"
         loading={busy}
         error={actionError}
@@ -303,17 +303,13 @@ export default function ExecutorCaseDetailPage() {
         title={c.status === 'Draft' ? 'Gửi thẩm định pháp lý' : 'Gửi lại thẩm định'}
         subtitle="Người thẩm định độc lập sẽ xem giấy tờ và quyết định duyệt, từ chối hoặc yêu cầu bổ sung."
         label="Ghi chú cho người thẩm định (không bắt buộc)"
-        placeholder="Ví dụ: Đã bổ sung bản quét giấy chứng tử rõ nét."
+        placeholder="Ví dụ: Đã bổ sung giấy tờ theo yêu cầu."
         confirmLabel="Gửi thẩm định"
         maxLength={SUBMIT_NOTE_MAX}
         validate={validateNote}
         error={actionError}
         loading={busy}
-      >
-        {!(c.documents ?? []).some((d) => d.documentType === 'DeathCertificate') && (
-          <Alert variant="mock">Hồ sơ chưa có giấy chứng tử. Người thẩm định có thể yêu cầu bổ sung.</Alert>
-        )}
-      </ReasonModal>
+      />
     </div>
   )
 }
