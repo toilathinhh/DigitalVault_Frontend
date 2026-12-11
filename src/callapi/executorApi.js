@@ -12,9 +12,21 @@ const paged = ({ status, page, pageSize } = {}) => ({
 // ---------- Phân công kho (assignments) ----------
 
 /** GET /executor/assignments → ExecutorAssignmentDtoPagedResult */
-export async function listAssignments(params) {
-  const res = await axiosClient.get('/executor/assignments', { params: paged(params) })
+export async function listAssignments(params, { signal } = {}) {
+  const res = await axiosClient.get('/executor/assignments', { params: paged(params), signal })
   return res.data
+}
+
+export async function hasActiveAssignment(vaultId, executorId, signal) {
+  const pageSize = 100
+  for (let page = 1; ; page++) {
+    const result = await listAssignments({ status: 'Active', page, pageSize }, { signal })
+    if (!Array.isArray(result?.items) || !Number.isInteger(result.totalCount) || result.totalCount < 0) {
+      throw new Error('Chưa nhận được danh sách phân công hợp lệ.')
+    }
+    if (result.items.some(item => item.status === 'Active' && item.vaultId === vaultId && String(item.executorId) === String(executorId))) return true
+    if (!result.items.length || page * pageSize >= result.totalCount) return false
+  }
 }
 
 /** POST /executor/assignments/{id}/accept → ExecutorAssignmentDto */
@@ -118,10 +130,15 @@ export async function submitCase(caseId, note) {
 /**
  * POST /executor/cases/{id}/release { note } → bắt đầu bàn giao: Approved → In_Progress, mở quyền cho người thụ hưởng.
  * Lỗi: 409 HANDOVER_INVALID_STATE / COOLING_OFF_ACTIVE, 422 CANNOT_RELEASE.
- * (Hồ sơ tự hoàn tất khi mọi người thụ hưởng xác nhận đã nhận — BE đã bỏ API /complete.)
  */
 export async function releaseCase(caseId, note) {
   const res = await axiosClient.post(`/executor/cases/${caseId}/release`, { note: note || null })
+  return res.data
+}
+
+/** POST /executor/cases/{id}/complete → HandoverCaseSummaryDto. Body is optional. */
+export async function completeCase(caseId) {
+  const res = await axiosClient.post(`/executor/cases/${caseId}/complete`)
   return res.data
 }
 

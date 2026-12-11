@@ -22,9 +22,10 @@ describe('Owner deployed-contract features using local MSW only', () => {
       expect(await screen.findByRole('heading', { name: 'Không tìm thấy nội dung', exact: true })).toBeInTheDocument()
     } finally { spy.mockRestore() }
   })
-  it('renders and edits an allocation whose deployed DTO has no beneficiary email', async () => {
+  it('keeps allocation editing usable when contact metadata is missing but the summary is canonical', async () => {
     const data = ownerDb(), vault = data.vaults.find(v => v.ownerId === 6), asset = data.assets.find(a => a.vaultId === vault.id)
-    data.allocations.push({ id: 'nullable-email', vaultId: vault.id, assetId: asset.id, userId: 3, fullName: 'Email unavailable', email: null, points: 5000, percentage: 50, status: 'Active', version: 'version' })
+    data.allocations.push({ id: '14', vaultId: vault.id, assetId: asset.id, userId: 3, fullName: 'Email unavailable', email: null, points: 5000, percentage: 50, status: 'Active', version: 'version' })
+    server.use(http.get('*/api/v1/vaults/:vaultId/beneficiaries', () => HttpResponse.json([{ beneficiaryId: 3, fullName: 'Email unavailable', email: 'synthetic@example.test', assetCount: 1, totalPercentage: 50 }])))
     const user = userEvent.setup(); renderApp('/owner/beneficiaries')
     await screen.findByText('Email unavailable', { exact: true })
     await user.click(screen.getByRole('button', { name: /Sửa tỷ lệ của Email unavailable/i }))
@@ -35,14 +36,14 @@ describe('Owner deployed-contract features using local MSW only', () => {
     server.use(http.get('*/api/v1/owner/proof-of-life', () => HttpResponse.json({ status: 'Paused', intervalDays: 90, graceDays: 30, lastConfirmedAt: null, nextDueAt: null })))
     const user = userEvent.setup(); renderApp('/owner/proof-of-life')
     await screen.findByText('Tạm dừng theo dõi', { exact: true })
-    expect(screen.getByRole('button', { name: 'Tôi vẫn đang hoạt động', exact: true })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Xác nhận kết nối', exact: true })).toBeEnabled()
     await user.click(screen.getByRole('button', { name: 'Cấu hình chu kỳ', exact: true }))
     expect(within(await screen.findByRole('dialog')).getByText(/lưu cấu hình lần đầu cũng ghi nhận xác nhận hoạt động/i)).toBeInTheDocument()
   })
   it('resets access pagination when changing to a smaller vault', async () => {
     const first = ownerDb().vaults.find(v => v.ownerId === 6)
     const second = await ownerApi.createVault({ name: 'Smaller vault' })
-    ownerDb().accessEvents = Array.from({ length: 21 }, (_, i) => ({ id: String(i), vaultId: first.id, actorName: 'Synthetic ' + i, action: 'View', outcome: 'Success', occurredAt: '2026-12-02T00:00:00Z' }))
+    ownerDb().accessEvents = Array.from({ length: 21 }, (_, i) => ({ id: String(i + 1), vaultId: first.id, actorName: 'Synthetic ' + i, action: 'View', outcome: 'Success', occurredAt: '2026-12-02T00:00:00Z' }))
     const spy = vi.spyOn(ownerApi, 'accessLog'), user = userEvent.setup()
     try {
       renderApp('/owner/activity-log')
@@ -90,8 +91,8 @@ describe('Owner deployed-contract features using local MSW only', () => {
   it('filters access history using the confirmed inclusive UTC+7 date range', async () => {
     const vault = ownerDb().vaults.find(v => v.ownerId === 6)
     ownerDb().accessEvents = [
-      { id: 'old', vaultId: vault.id, actorName: 'Before range', resourceName: 'Metadata', action: 'View', outcome: 'Success', occurredAt: '2026-12-01T00:00:00Z' },
-      { id: 'match', vaultId: vault.id, actorName: 'Within range', resourceName: 'Metadata', action: 'View', outcome: 'Success', occurredAt: '2026-12-02T00:00:00Z' },
+      { id: '17', vaultId: vault.id, actorName: 'Before range', resourceName: 'Metadata', action: 'View', outcome: 'Success', occurredAt: '2026-12-01T00:00:00Z' },
+      { id: '18', vaultId: vault.id, actorName: 'Within range', resourceName: 'Metadata', action: 'View', outcome: 'Success', occurredAt: '2026-12-02T00:00:00Z' },
     ]
     const user = userEvent.setup(); renderApp('/owner/activity-log')
     await user.click(await screen.findByRole('button', { name: 'Truy cập kho của tôi', exact: true }))

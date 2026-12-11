@@ -1,6 +1,6 @@
 {
   "description": "Operation allowlist for Owner adapter contract tests; no API payloads or unrelated Swagger schemas.",
-  "source": "Public OpenAPI /swagger/v1/swagger.json, reviewed 2026-12-03",
+  "source": "Public OpenAPI /swagger/v1/swagger.json, reviewed 2026-12-09; Owner completion operation matrix 77",
   "paths": {
     "/api/v1/vaults/{vaultId}/allocations": {
       "get": true
@@ -124,6 +124,88 @@
       "get": true,
       "put": true,
       "delete": true
+    },
+    "/api/v1/vaults/{vaultId}/beneficiaries": {
+      "get": true
+    },
+    "/api/v1/vaults/{vaultId}/beneficiaries/{beneficiaryId}": {
+      "delete": true
+    },
+    "/api/v1/auth/register": {
+      "post": true
+    },
+    "/api/v1/auth/verify-email": {
+      "post": true
+    },
+    "/api/v1/auth/resend-verification": {
+      "post": true
+    },
+    "/api/v1/auth/login": {
+      "post": true
+    },
+    "/api/v1/auth/2fa/verify": {
+      "post": true
+    },
+    "/api/v1/auth/2fa/resend": {
+      "post": true
+    },
+    "/api/v1/auth/google": {
+      "post": true
+    },
+    "/api/v1/auth/refresh": {
+      "post": true
+    },
+    "/api/v1/auth/logout": {
+      "post": true
+    },
+    "/api/v1/auth/password/forgot": {
+      "post": true
+    },
+    "/api/v1/auth/password/reset": {
+      "post": true
+    },
+    "/api/v1/handover-cases/{caseId}/conversation/messages": {
+      "get": true,
+      "post": true
+    },
+    "/api/v1/handover-cases/{caseId}/conversation/read": {
+      "post": true
+    },
+    "/api/v1/notifications": {
+      "get": true
+    },
+    "/api/v1/notifications/unread-count": {
+      "get": true
+    },
+    "/api/v1/notifications/{notificationId}/read": {
+      "post": true
+    },
+    "/api/v1/notifications/read-all": {
+      "post": true
+    },
+    "/api/v1/owner/dashboard": {
+      "get": true
+    },
+    "/api/v1/payments/vnpay": {
+      "post": true
+    },
+    "/api/v1/payments/vnpay/ipn": {
+      "get": true
+    },
+    "/api/v1/payments/vnpay/return": {
+      "get": true
+    },
+    "/api/v1/payments": {
+      "get": true
+    },
+    "/api/v1/subscription-plans": {
+      "get": true
+    },
+    "/api/v1/me/subscription": {
+      "get": true
+    },
+    "/api/v1/vaults/{vaultId}/readiness": {
+      "get": true
     }
   }
 }

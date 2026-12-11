@@ -74,7 +74,7 @@ export default function VnPayReturnPage() {
           <>
             <span className={`pay-result-icon ${view.tone}`}><view.Icon size={28} aria-hidden="true" /></span>
             <h1 className="fs-4 fw-bold">{view.title}</h1>
-            {result.message && <p className="av-muted">{result.message}</p>}
+            {result.message && <p className="av-muted">{result.status === 'Success' ? 'Giao dịch đã được hệ thống xác nhận.' : result.status === 'Failed' ? 'Giao dịch không thành công. Vui lòng kiểm tra lịch sử thanh toán trước khi thử lại.' : 'Hệ thống đang chờ xác nhận kết quả giao dịch.'}</p>}
             <dl>
               {result.planName && (<><dt>Gói</dt><dd>{result.planName}</dd></>)}
               <dt>Số tiền</dt><dd>{formatVnd(result.amount)}</dd>

@@ -48,7 +48,7 @@ describe('Owner user journeys', () => {
   })
   it('refreshes the allocation matrix after a conflict and keeps input without claiming success', async () => {
     let reads = 0
-    server.use(http.get('*/api/v1/vaults/:vaultId/allocations', () => { reads += 1; return HttpResponse.json({ items: [] }) }))
+    server.use(http.get('*/api/v1/vaults/:vaultId/allocations', () => { reads += 1; return HttpResponse.json({ vaultId: 6, assets: [{ assetId: 6, assetName: 'Tài sản cá nhân mẫu', category: 'Other', totalPercentage: 0, allocations: [] }] }) }))
     server.use(http.post('*/api/v1/vaults/:vaultId/assets/:assetId/allocations', () => HttpResponse.json({ message: 'Concurrent allocation conflict' }, { status: 409 })))
     const user = userEvent.setup(); renderApp('/owner/beneficiaries')
     await clickReady(user, 'Phân bổ tài sản')
@@ -60,14 +60,14 @@ describe('Owner user journeys', () => {
     await waitFor(() => expect(reads).toBeGreaterThan(1))
     expect(screen.queryByText(/Đã phân bổ 60%/)).not.toBeInTheDocument()
   })
-  it('cancels asset removal without a mutation and never requests the disabled secret', async () => {
+  it('cancels asset removal without a mutation or an automatic secret request', async () => {
     let mutations = 0, secrets = 0
     server.use(http.delete('*/api/v1/vaults/:vaultId/assets/:assetId', () => { mutations += 1; return new HttpResponse(null, { status: 204 }) }))
     server.use(http.get('*/api/v1/vaults/:vaultId/assets/:assetId/secret', () => { secrets += 1; return HttpResponse.json({ secret: 'mock-secret-fixture' }) }))
-    const user = userEvent.setup(); renderApp('/owner/assets/vaults/10000000-0000-4000-8000-000000000006/assets/20000000-0000-4000-8000-000000000006')
+    const user = userEvent.setup(); renderApp('/owner/assets/vaults/6/assets/6')
     await clickReady(user, 'Gỡ hồ sơ tài sản')
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Hủy', exact: true }))
-    await user.click(screen.getByRole('button', { name: 'Xem thông tin bí mật', exact: true }))
+    expect(screen.getByRole('button', { name: 'Xem thông tin bí mật', exact: true })).toBeEnabled()
     expect(mutations).toBe(0); expect(secrets).toBe(0)
     expect(screen.queryByText('mock-secret-fixture')).not.toBeInTheDocument()
   })
@@ -75,7 +75,7 @@ describe('Owner user journeys', () => {
     const created = await ownerApi.createVault({ name: 'Kho tài liệu khác', description: '' })
     const asset = await ownerApi.createAsset(created.id, { name: 'Tài liệu kho mới', category: 'Document' })
     const user = userEvent.setup()
-    renderApp('/owner/assets?tab=documents&assetId=20000000-0000-4000-8000-000000000006&page=7')
+    renderApp('/owner/assets?tab=documents&assetId=6&page=7')
     await user.selectOptions(await screen.findByLabelText('Kho đang quản lý'), created.id)
     const selector = await screen.findByRole('combobox', { name: 'Tài sản', exact: true })
     await waitFor(() => expect(selector).toHaveValue(asset.id))
@@ -90,7 +90,7 @@ describe('Owner user journeys', () => {
     await screen.findByRole('heading', { name: 'Người thi hành', exact: true })
     expect(screen.getByLabelText('Kho đang quản lý')).toHaveValue(created.id)
   })
-  it('validates asset wizard, saves metadata, shows detail and blocks secret reveal', async () => {
+  it('validates asset wizard, saves metadata, shows detail and offers explicit secret reveal', async () => {
     const user = userEvent.setup(); renderApp('/owner/assets')
     await clickReady(user, 'Thêm tài sản')
     await user.click(screen.getByRole('button', { name: 'Tiếp tục', exact: true }))
@@ -100,7 +100,7 @@ describe('Owner user journeys', () => {
     await user.click(screen.getByRole('button', { name: 'Tiếp tục', exact: true }))
     await user.click(screen.getByRole('button', { name: 'Lưu hồ sơ', exact: true }))
     expect(await screen.findByRole('heading', { name: 'Hồ sơ kiểm thử', exact: true })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Xem thông tin bí mật', exact: true })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Xem thông tin bí mật', exact: true })).toBeEnabled()
     expect(window.localStorage.getItem('aeterna.owner.db')).toBeNull()
   })
   it('adds an allocation by registered email and updates totals after confirmation', async () => {
@@ -115,7 +115,7 @@ describe('Owner user journeys', () => {
   })
   it('renders server life state and refreshes after confirmation without client transitions', async () => {
     const user = userEvent.setup(); renderApp('/owner/proof-of-life')
-    const button = await screen.findByRole('button', { name: 'Tôi vẫn đang hoạt động', exact: true })
+    const button = await screen.findByRole('button', { name: 'Xác nhận kết nối', exact: true })
     await user.click(button)
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Gửi xác nhận', exact: true }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())

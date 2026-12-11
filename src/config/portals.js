@@ -16,6 +16,7 @@ export const PORTALS = {
       {
         title: 'Kho di sản',
         items: [
+          { path: 'dashboard', label: 'Tổng quan', icon: LayoutDashboard },
           { path: 'assets', label: 'Tài sản của tôi', icon: Wallet },
           { path: 'beneficiaries', label: 'Người thụ hưởng', icon: Users },
           { path: 'executor', label: 'Người thi hành', icon: UserCheck },
@@ -26,7 +27,7 @@ export const PORTALS = {
       {
         title: 'Theo dõi & tài khoản',
         items: [
-          { path: 'proof-of-life', label: 'Điểm danh sự sống', icon: HeartPulse },
+          { path: 'proof-of-life', label: 'Duy trì kết nối', icon: HeartPulse },
           { path: 'activity-log', label: 'Nhật ký hoạt động', icon: History },
           { path: 'security', label: 'Cài đặt bảo mật', icon: Lock },
           { path: 'notifications', label: 'Thông báo', icon: Bell },

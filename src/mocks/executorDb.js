@@ -127,6 +127,8 @@ function seed() {
     assignments: [
       assignment(301, 11, 'Kho tiết kiệm hưu trí', 'Pending'),
       assignment(302, 13, 'Kho tài liệu học tập', 'Active'),
+      assignment(305, 18, 'Kho bất động sản số', 'Active'),
+      assignment(306, 19, 'Kho ảnh gia đình', 'Active'),
       assignment(303, 14, 'Kho đã từ chối', 'Declined', { endedAt: hoursAgo(50), endReason: 'Không đủ thời gian phụ trách.' }),
       { ...assignment(304, 30, 'Kho của tài khoản khác', 'Active'), executorId: 6, executorName: 'Đa Vai Trò' },
     ],

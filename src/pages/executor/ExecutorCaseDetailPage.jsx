@@ -9,11 +9,14 @@ import PageHeader from '../../components/common/PageHeader'
 import StatusBadge from '../../components/common/StatusBadge'
 import CaseAssetsPanel from '../../components/executor/CaseAssetsPanel'
 import CaseDocumentsPanel from '../../components/executor/CaseDocumentsPanel'
+import ExecutorCompleteAction from '../../components/executor/ExecutorCompleteAction'
 import CaseTimeline from '../../components/executor/CaseTimeline'
 import ReasonModal from '../../components/executor/ReasonModal'
 import CaseChatLauncher from '../../components/handover/CaseChatLauncher'
 import { translateApiError } from '../../utils/apiErrors'
 import { formatDateTime } from '../../utils/formatters'
+import { useAuth } from '../../hooks/useAuth'
+import { getSessionRevision } from '../../utils/tokenStorage'
 import {
   DECLINE_REASON_MAX, SUBMIT_NOTE_MAX, canEditEvidence, canRespondToCase, canReleaseCase, canSubmitCase, isHandoverOpen, receiptProgress,
   caseStatusMeta, groupForStatus, validateDeclineReason,
@@ -36,11 +39,13 @@ const validateNote = (v) => ((v ?? '').length > SUBMIT_NOTE_MAX ? `Ghi chú tố
 /** /executor/cases/:caseId — chi tiết hồ sơ bàn giao và các thao tác của người thi hành. */
 export default function ExecutorCaseDetailPage() {
   const { caseId } = useParams()
+  const { user } = useAuth()
   const navigate = useNavigate()
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [reloadTick, setReloadTick] = useState(0)
+  const [checkedReload, setCheckedReload] = useState(0)
   const [notice, setNotice] = useState('')
   const [action, setAction] = useState(null) // 'accept' | 'decline' | 'submit' | 'release'
   const [actionError, setActionError] = useState('')
@@ -53,6 +58,7 @@ export default function ExecutorCaseDetailPage() {
         if (cancelled) return
         setData(res)
         setError('')
+        setCheckedReload(reloadTick)
       })
       .catch((err) => {
         if (!cancelled) setError(translateApiError(err))
@@ -65,7 +71,10 @@ export default function ExecutorCaseDetailPage() {
     }
   }, [caseId, reloadTick])
 
-  const reload = () => setReloadTick((t) => t + 1)
+  const reload = () => {
+    setError('')
+    setReloadTick((t) => t + 1)
+  }
 
   const open = (type) => {
     setActionError('')
@@ -139,6 +148,18 @@ export default function ExecutorCaseDetailPage() {
           <Send size={16} aria-hidden="true" /> {c.status === 'Draft' ? 'Gửi thẩm định' : 'Gửi lại thẩm định'}
         </button>
       )}
+      {isHandoverOpen(c.status) && String(c.caseId) === caseId && user?.roles.includes('Executor') &&
+        c.executorId != null && String(c.executorId) === String(user.userId) && (
+        <ExecutorCompleteAction
+          key={`${getSessionRevision()}:${c.caseId}:${c.vaultId}`}
+          caseId={c.caseId}
+          vaultId={c.vaultId}
+          executorId={user.userId}
+          caseCheck={checkedReload === reloadTick ? 'ready' : error ? 'error' : 'checking'}
+          onRefresh={reload}
+          onCompleted={() => { setNotice('Đã hoàn tất bàn giao.'); reload() }}
+        />
+      )}
     </div>
   )
 
@@ -164,8 +185,8 @@ export default function ExecutorCaseDetailPage() {
       )}
       {isHandoverOpen(c.status) && (
         <Alert variant="mock">
-          Hồ sơ sẽ tự hoàn tất khi tất cả người thụ hưởng xác nhận đã nhận tài sản
-          {progress.total > 0 && <> — <strong>đã nhận {progress.received}/{progress.total}</strong></>}.
+          Người thi hành được phân công xác nhận hoàn tất hồ sơ khi đã xử lý xong việc bàn giao.
+          {progress.total > 0 && <> Tiến độ tiếp nhận: <strong>đã nhận {progress.received}/{progress.total}</strong>.</>}
         </Alert>
       )}
       {c.declineReason && <Alert variant="mock">Lý do từ chối tiếp nhận: {c.declineReason}</Alert>}

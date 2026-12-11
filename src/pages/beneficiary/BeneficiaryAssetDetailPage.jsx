@@ -22,6 +22,7 @@ import StatusBadge from '../../components/common/StatusBadge'
 import { useAuth } from '../../hooks/useAuth'
 import { translateApiError } from '../../utils/apiErrors'
 import { formatDateTime, formatFileSize } from '../../utils/formatters'
+import { caseStatusFromTimeline } from '../../utils/handoverStatus'
 
 /** Trang chi tiết tài sản bàn giao: gọi đúng GET /beneficiary/inheritances/{grantId} + /documents + /content theo Swagger BE. */
 export default function BeneficiaryAssetDetailPage() {
@@ -150,11 +151,7 @@ export default function BeneficiaryAssetDetailPage() {
 
   const handleReceiptConfirmed = (res) => {
     setConfirmedMeta(res)
-    setConfirmBanner(
-      res.requestAutoCompleted
-        ? `Đã xác nhận biên nhận #${res.receiptId}. Toàn bộ hồ sơ ${grant?.caseNumber || ''} đã hoàn tất bàn giao.`
-        : `Đã xác nhận biên nhận #${res.receiptId} thành công.`,
-    )
+    setConfirmBanner(`Đã xác nhận biên nhận #${res.receiptId} thành công.`)
     loadDetail()
   }
 
@@ -394,7 +391,7 @@ export default function BeneficiaryAssetDetailPage() {
             <h2 className="av-card-title">Tiến trình bàn giao</h2>
             <p className="av-card-sub mb-0">Lịch sử mở khóa từ lúc kích hoạt đến khi xác nhận biên nhận.</p>
             <InheritanceProgressTimeline
-              handoverStatus={grant.status === 'Received' ? 'Completed' : 'In_Progress'}
+              handoverStatus={caseStatusFromTimeline(timeline)}
               timeline={timeline}
             />
           </section>

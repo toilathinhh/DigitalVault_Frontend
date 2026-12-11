@@ -77,7 +77,7 @@ function SettingsWorkspace() {
   }
   const invalid = !resource.loading && !resource.error && (group === 'general' ? !Array.isArray(resource.data) : !resource.data || typeof resource.data !== 'object' || Array.isArray(resource.data))
   return <div className="ex-page">
-    <PageHeader title="Cấu hình hệ thống" subtitle="Quản lý tham số vận hành, mã hóa, sao lưu và điểm danh sự sống." actions={<button type="button" className="av-ghost-btn is-sm" disabled={busy || resource.loading} onClick={() => dirty ? requestDiscard(reload) : reload()}>Tải lại cấu hình</button>} />
+    <PageHeader title="Cấu hình hệ thống" subtitle="Quản lý tham số vận hành, mã hóa, sao lưu và duy trì kết nối." actions={<button type="button" className="av-ghost-btn is-sm" disabled={busy || resource.loading} onClick={() => dirty ? requestDiscard(reload) : reload()}>Tải lại cấu hình</button>} />
     <div className="av-filter-tabs ad-settings-tabs" role="tablist" aria-label="Nhóm cấu hình">{Object.entries(TABS).map(([key, label]) => <button key={key} type="button" role="tab" className={`av-filter-tab${group === key ? ' is-active' : ''}`} aria-selected={group === key} disabled={busy} onClick={() => tab(key)}>{label}</button>)}</div>
     <Alert variant="success">{notice}</Alert>
     <p className="ad-policy-note">Các thay đổi được lưu theo phản hồi của hệ thống. Thời điểm áp dụng vào vận hành chưa được xác nhận; lưu cấu hình không đồng nghĩa đã xoay khóa hoặc thực hiện sao lưu.</p>

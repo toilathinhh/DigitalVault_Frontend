@@ -5,8 +5,12 @@ import { getUnreadCount, NOTIFICATION_UPDATED_EVENT } from '../../callapi/notifi
 import { PORTALS } from '../../config/portals'
 import { useAuth } from '../../hooks/useAuth'
 import { ROLE_INFO, roleLabel } from '../../utils/roleRoutes'
+import { getSessionRevision } from '../../utils/tokenStorage'
 import Logo from '../common/Logo'
 import PortalSwitcher from './PortalSwitcher'
+import CircuitBackdrop from '../common/CircuitBackdrop'
+import CircuitAccent from '../common/CircuitAccent'
+import SeasonalDecoration from '../common/SeasonalDecoration'
 import SeasonalToggle from '../common/SeasonalToggle'
 
 function initials(name) {
@@ -20,7 +24,9 @@ export default function PortalLayout({ role, ownerTheme = false }) {
   const location = useLocation()
   const [openPath, setOpenPath] = useState(null)
   const sidebarRef = useRef(null), menuRef = useRef(null)
-  const [unreadCount, setUnreadCount] = useState(0)
+  const sessionRevision = getSessionRevision(), inboxIdentity = `${user?.userId}:${sessionRevision}`
+  const [unread, setUnread] = useState({ identity: '', count: 0 })
+  const unreadCount = unread.identity === inboxIdentity ? unread.count : 0
   // Menu tự đóng khi đổi trang: chỉ "mở" nếu vẫn đang ở trang lúc bấm mở.
   const open = openPath === location.pathname
   useEffect(() => {
@@ -46,10 +52,16 @@ export default function PortalLayout({ role, ownerTheme = false }) {
 
   useEffect(() => {
     let cancelled = false
+    let controller, generation = 0
+    const ownerId = user?.userId
     const loadUnread = () => {
-      getUnreadCount(role)
+      if (!ownerId) return
+      controller?.abort()
+      controller = new AbortController()
+      const current = ++generation
+      getUnreadCount({ signal: controller.signal })
         .then((res) => {
-          if (!cancelled) setUnreadCount(res?.unreadCount ?? 0)
+          if (!cancelled && current === generation && getSessionRevision() === sessionRevision) setUnread({ identity: inboxIdentity, count: res.count })
         })
         .catch(() => {})
     }
@@ -57,9 +69,10 @@ export default function PortalLayout({ role, ownerTheme = false }) {
     window.addEventListener(NOTIFICATION_UPDATED_EVENT, loadUnread)
     return () => {
       cancelled = true
+      controller?.abort()
       window.removeEventListener(NOTIFICATION_UPDATED_EVENT, loadUnread)
     }
-  }, [role])
+  }, [user?.userId, sessionRevision, inboxIdentity])
 
   // ProtectedRoute tự đưa về trang chủ khi phiên bị xóa.
   const onLogout = logout
@@ -67,6 +80,8 @@ export default function PortalLayout({ role, ownerTheme = false }) {
   return (
     <div className={`av-shell${ownerTheme ? ' av-owner' : ''}`}>
       <aside ref={sidebarRef} className={`av-sidebar ${open ? 'is-open' : ''}`} aria-label="Thanh điều hướng">
+        <CircuitBackdrop variant="business" />
+        <SeasonalDecoration />
         <div className="av-sidebar-logo">
           <Logo subtitle={portal.subtitle} />
           <button type="button" className="av-icon-btn av-sidebar-close" onClick={() => setOpenPath(null)} aria-label="Đóng menu">
@@ -124,12 +139,13 @@ export default function PortalLayout({ role, ownerTheme = false }) {
       </aside>
       <div className={`av-backdrop ${open ? 'is-open' : ''}`} onClick={() => setOpenPath(null)} aria-hidden="true" />
       <div className="av-main">
+        <CircuitAccent placement="workspace" layout={role === 'Owner' || role === 'Admin' ? 'dashboard' : 'workspace'} />
         <header className="av-topbar">
           <button ref={menuRef} type="button" className="av-icon-btn" onClick={() => setOpenPath(location.pathname)} aria-label="Mở menu" aria-expanded={ownerTheme ? open : undefined}>
             <Menu size={22} />
           </button>
           <Logo subtitle={roleLabel(role)} />
-          <SeasonalToggle />
+          <span className="av-seasonal-topbar"><SeasonalToggle /></span>
         </header>
         <main className="av-content">
           <Outlet />

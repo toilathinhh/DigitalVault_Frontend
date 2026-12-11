@@ -30,6 +30,13 @@ const fallback = (status) => ({ label: status ? String(status) : 'Không xác đ
 export const caseStatusMeta = (status) => CASE_STATUS[status] ?? fallback(status)
 export const assignmentStatusMeta = (status) => ASSIGNMENT_STATUS[status] ?? fallback(status)
 
+/** The beneficiary inheritance DTO has grant status only. Read case status from its history. */
+export function caseStatusFromTimeline(timeline) {
+  return [...timeline].sort((a, b) =>
+    Date.parse(b.occurredAt) - Date.parse(a.occurredAt) || b.historyId - a.historyId,
+  )[0]?.toStatus ?? null
+}
+
 /** Nhóm trạng thái theo từng mục menu của cổng Executor. */
 export const CASE_GROUPS = Object.freeze({
   orders: ['Pending_Executor', 'Draft'],
@@ -84,10 +91,7 @@ export const canEditEvidence = (status) => ['Draft', 'Additional_Info', 'Rejecte
 export const canSubmitCase = canEditEvidence
 /** Pháp lý đã duyệt → người thi hành bấm "Bắt đầu bàn giao" (POST …/release) để mở quyền cho người thụ hưởng. */
 export const canReleaseCase = (status) => status === 'Approved'
-/**
- * Đang bàn giao: hồ sơ tự hoàn tất khi TẤT CẢ người thụ hưởng xác nhận đã nhận
- * (POST /beneficiary/inheritances/{grantId}/receipt → CompleteHandover, actor Beneficiary).
- */
+/** Trạng thái đang bàn giao. Người thi hành được phân công hoàn tất qua API Executor. */
 export const isHandoverOpen = (status) => status === 'In_Progress'
 const RECEIVED = ['Received', 'Completed']
 /** Đếm người thụ hưởng đã xác nhận nhận tài sản (mỗi phân bổ tài sản tính một lượt). */

@@ -20,7 +20,7 @@ describe('Admin system settings', () => {
     expect(adminWorkflowDb().settings.slice(1)).toEqual(original.slice(1))
   })
 
-  it.each([['Mã hóa', 'Chu kỳ xoay khóa (ngày)', '45', 'encryption', 'keyRotationDays'], ['Sao lưu', 'Thời gian lưu bản sao (ngày)', '60', 'backup', 'retentionDays'], ['Điểm danh sự sống', 'Thời gian chờ sau phê duyệt pháp lý (giờ)', '0', 'life', 'coolingOffHours']])('loads and updates typed %s policy', async (tab, label, value, group, field) => {
+  it.each([['Mã hóa', 'Chu kỳ xoay khóa (ngày)', '45', 'encryption', 'keyRotationDays'], ['Sao lưu', 'Thời gian lưu bản sao (ngày)', '60', 'backup', 'retentionDays'], ['Duy trì kết nối', 'Thời gian chờ sau phê duyệt pháp lý (giờ)', '0', 'life', 'coolingOffHours']])('loads and updates typed %s policy', async (tab, label, value, group, field) => {
     const user = userEvent.setup()
     renderAdmin('/admin/settings')
     await open(user, tab)

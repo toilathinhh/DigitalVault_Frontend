@@ -17,13 +17,13 @@ import { SESSION_EXPIRED_EVENT } from '../../callapi/axiosClient'
 let navigate
 function NavigationProbe() { const go = useNavigate(); useEffect(() => { navigate = go }, [go]); return null }
 function mount(path) { return render(<MemoryRouter initialEntries={[path]}><AuthProvider><App /><NavigationProbe /></AuthProvider></MemoryRouter>) }
-const vaultId = '10000000-0000-4000-8000-000000000006', assetId = '20000000-0000-4000-8000-000000000006'
+const vaultId = '6', assetId = '6'
 const originalCreate = URL.createObjectURL
 beforeEach(async () => {
   resetOwnerDb()
   const { tokens } = await auth.login('multi@example.com', DEMO_PASSWORD); saveTokens(tokens)
   const asset = ownerDb().assets.find(a => a.id === assetId)
-  ownerDb().assets.push({ ...asset, id: 'second-asset', name: 'Second asset', version: crypto.randomUUID() })
+  ownerDb().assets.push({ ...asset, id: '10', name: 'Second asset', version: crypto.randomUUID() })
 })
 afterEach(() => { vi.restoreAllMocks(); URL.createObjectURL = originalCreate })
 
@@ -32,8 +32,8 @@ it('closes a pending upload when history/query navigation changes its asset', as
   mount(`/owner/assets?tab=documents&vaultId=${vaultId}&assetId=${assetId}`)
   await user.upload(await screen.findByLabelText('Chọn tài liệu'), new File(['test'], 'asset-A-only.txt', { type: 'text/plain' }))
   await screen.findByRole('dialog')
-  await act(async () => navigate(`/owner/assets?tab=documents&vaultId=${vaultId}&assetId=second-asset`))
-  await waitFor(() => expect(screen.getByLabelText('Tài sản')).toHaveValue('second-asset'))
+  await act(async () => navigate(`/owner/assets?tab=documents&vaultId=${vaultId}&assetId=10`))
+  await waitFor(() => expect(screen.getByLabelText('Tài sản')).toHaveValue('10'))
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(upload).not.toHaveBeenCalled()
 })
@@ -44,14 +44,14 @@ it('closes a removal confirmation instead of retargeting it after asset navigati
   const button = await screen.findByRole('button', { name: 'Gỡ hồ sơ tài sản', exact: true })
   await waitFor(() => expect(button).toBeEnabled()); await user.click(button)
   await screen.findByRole('dialog')
-  await act(async () => navigate(`/owner/assets/vaults/${vaultId}/assets/second-asset`))
+  await act(async () => navigate(`/owner/assets/vaults/${vaultId}/assets/10`))
   await screen.findByRole('heading', { name: 'Second asset', exact: true })
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(remove).not.toHaveBeenCalled()
 })
 
 it.each(['navigation', 'logout', 'expiration'])('aborts a delayed download and never delivers its blob after %s', async mode => {
-  ownerDb().documents.push({ id: 'doc', assetId, name: 'synthetic.txt', size: 4, documentType: 'Other', createdAt: new Date().toISOString() })
+  ownerDb().documents.push({ id: '11', assetId, name: 'synthetic.txt', size: 4, documentType: 'Other', createdAt: new Date().toISOString() })
   let resolveDownload
   const download = vi.spyOn(ownerApi, 'download').mockImplementation(() => new Promise(resolve => { resolveDownload = resolve }))
   URL.createObjectURL = vi.fn(() => 'blob:synthetic')
@@ -65,19 +65,18 @@ it.each(['navigation', 'logout', 'expiration'])('aborts a delayed download and n
   expect(download.mock.calls[0][3].aborted).toBe(true)
 })
 
-it('refreshes the selected vault status after activation', async () => {
-  await ownerApi.allocateVault(vaultId, { email: 'beneficiary@example.com', percentage: '100' })
-  const user = userEvent.setup(); mount(`/owner/assets/vaults/${vaultId}`)
-  const activate = await screen.findByRole('button', { name: 'Kích hoạt kho', exact: true })
-  await waitFor(() => expect(activate).toBeEnabled()); await user.click(activate)
-  await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Xác nhận', exact: true }))
-  await screen.findByText('Kho đã được kích hoạt theo phản hồi hệ thống.')
+it('shows a newly created vault as Active in context without an activation step', async () => {
+  const created = await ownerApi.createVault({ name: 'Kho hoạt động ngay' })
+  mount(`/owner/assets/vaults/${created.id}`)
+  await screen.findByRole('heading', { name: 'Kho hoạt động ngay', exact: true })
+  expect(screen.queryByRole('button', { name: 'Kích hoạt kho', exact: true })).not.toBeInTheDocument()
   const context = screen.getByLabelText('Kho đang quản lý').closest('.own-vault-context')
   expect(await within(context).findByText('Đang hoạt động', { exact: true })).toBeInTheDocument()
 })
 
 it('keeps an unknown asset state read-only even inside an editable vault', async () => {
-  ownerDb().assets.find(a => a.id === assetId).status = 'FutureState'
+  const record = ownerDb().assets.find(a => a.id === assetId)
+  server.use(http.get(`*/api/v1/vaults/${vaultId}/assets/${assetId}`, () => HttpResponse.json({ ...record, id: Number(assetId), vaultId: Number(vaultId), status: 'FutureState' })))
   mount(`/owner/assets/vaults/${vaultId}/assets/${assetId}`)
   await screen.findByRole('heading', { name: 'Tài sản cá nhân mẫu', exact: true })
   await waitFor(() => expect(screen.getByLabelText('Kho đang quản lý')).toHaveValue(vaultId))
@@ -135,14 +134,17 @@ it('shows the real Plans page instead of a generic implementation placeholder', 
 
 it('renders scoped access actor and safe resource metadata instead of a fixed empty log', async () => {
   ownerDb().accessEvents = [
-    { id: 'owned', vaultId, actorName: 'Người truy cập mẫu', resourceName: 'Hồ sơ mẫu đã che', action: 'Xem hồ sơ', outcome: 'Success', occurredAt: new Date().toISOString() },
-    { id: 'foreign', vaultId: 'foreign', actorName: 'Foreign actor', resourceName: 'Foreign resource', action: 'Download', outcome: 'Success', occurredAt: new Date().toISOString() },
+    { id: '15', vaultId, actorName: 'Người truy cập mẫu', entityName: 'Hồ sơ hưu trí mẫu', entityType: 'Asset', entityId: 6, action: 'Xem hồ sơ', outcome: 'Success', occurredAt: new Date().toISOString() },
+    { id: '17', vaultId, actorName: 'Người truy cập thứ hai', entityName: '  ', resourceName: 'Tên không thuộc contract', entityType: 'Asset', entityId: 7, action: 'Xem hồ sơ', outcome: 'Success', occurredAt: new Date().toISOString() },
+    { id: '16', vaultId: '99', actorName: 'Foreign actor', resourceName: 'Foreign resource', action: 'Download', outcome: 'Success', occurredAt: new Date().toISOString() },
   ]
   const user = userEvent.setup(); mount('/owner/activity-log')
   await screen.findByLabelText('Kho đang quản lý')
   await user.click(await screen.findByRole('button', { name: 'Truy cập kho của tôi', exact: true }))
   expect(await screen.findByText('Người truy cập mẫu', { exact: true })).toBeInTheDocument()
-  expect(screen.getByText('Hồ sơ mẫu đã che', { exact: true })).toBeInTheDocument()
+  expect(screen.getByText('Hồ sơ hưu trí mẫu', { exact: true })).toBeInTheDocument()
+  expect(screen.getByRole('row', { name: /Người truy cập thứ hai/ })).toHaveTextContent('Chưa có thông tin')
+  expect(screen.queryByText('Tên không thuộc contract')).not.toBeInTheDocument()
   expect(screen.getByRole('region', { name: 'Nhật ký hoạt động', exact: true })).toHaveAttribute('tabindex', '0')
   expect(screen.queryByText('Foreign actor')).not.toBeInTheDocument()
 })
@@ -179,7 +181,7 @@ it('shows a retryable case metadata error while preserving the independent timel
   server.use(http.get('*/api/v1/owner/handover-cases', () => ++reads === 1 ? HttpResponse.json({ message: 'Case list unavailable' }, { status: 503 }) : HttpResponse.json({ items: ownerDb().cases, totalCount: 1 })))
   const user = userEvent.setup(); mount(`/owner/handovers/${sample.id}`)
   expect(await screen.findByRole('heading', { name: 'Chưa thể tải dữ liệu', exact: true })).toBeInTheDocument()
-  expect(await screen.findByText('Hệ thống mở yêu cầu xem xét', { exact: true })).toBeInTheDocument()
+  expect(await screen.findByText('Mở hồ sơ chờ người thi hành', { exact: true })).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Thử lại', exact: true }))
   expect(await screen.findByText('Hồ sơ thử lại', { exact: true })).toBeInTheDocument()
   await waitFor(() => expect(screen.queryByRole('heading', { name: 'Chưa thể tải dữ liệu', exact: true })).not.toBeInTheDocument())

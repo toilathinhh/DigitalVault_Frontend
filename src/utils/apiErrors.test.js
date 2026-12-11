@@ -45,7 +45,7 @@ describe('translateApiError', () => {
     expect(translateApiError({ status: 422, code: 'BENEFICIARY_NOT_ELIGIBLE' })).toMatch(/đủ điều kiện/)
     expect(translateApiError({ status: 409, code: 'DUPLICATE_BENEFICIARY' })).toMatch(/đã được phân bổ/)
   })
-  it('translateApiError_UnknownStatusAndMessage_ReturnsRaw', () => {
-    expect(translateApiError({ status: 418, message: 'teapot' })).toBe('teapot')
+  it('translateApiError_UnknownStatusAndMessage_ReturnsVietnameseFallback', () => {
+    expect(translateApiError({ status: 418, message: 'teapot' })).toBe('Đã có lỗi xảy ra. Vui lòng thử lại.')
   })
 })

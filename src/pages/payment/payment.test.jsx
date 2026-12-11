@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
 import { DEMO_PASSWORD } from '../../mocks/db'
 import { paymentDb } from '../../mocks/paymentDb'
+import { ownerDb } from '../../mocks/ownerDb'
 import { server } from '../../mocks/server'
 import { renderApp } from '../../test/renderApp'
 import { redirectTo } from '../../utils/payment'
@@ -40,7 +41,8 @@ describe('Gói dịch vụ của Chủ sở hữu', () => {
     await user.click(screen.getByRole('link', { name: 'Gói dịch vụ' }))
 
     expect(await screen.findByRole('heading', { name: 'Gói hiện tại: Miễn phí' })).toBeInTheDocument()
-    expect(screen.getByRole('progressbar', { name: 'Số kho' })).toHaveAttribute('aria-valuenow', '100')
+    const usedVaults = ownerDb().vaults.filter(v => v.ownerId === MINH_ANH && !['Closed', 'Removed'].includes(v.status)).length
+    expect(screen.getByRole('progressbar', { name: 'Số kho' })).toHaveAttribute('aria-valuenow', String(Math.min(100, usedVaults * 100)))
     expect(screen.getByRole('progressbar', { name: 'Dung lượng' })).toBeInTheDocument()
 
     const standard = screen.getByRole('article', { name: 'Gói Tiêu chuẩn' })

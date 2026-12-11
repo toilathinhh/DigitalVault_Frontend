@@ -17,7 +17,7 @@ export const POLICY_GROUPS = {
     number('retentionDays', 'Thời gian lưu bản sao', 1, 3650),
     { key: 'destinationRegion', label: 'Khu vực lưu trữ', type: 'text' },
   ] },
-  life: { label: 'Điểm danh sự sống', settingKey: 'deadManSwitch.defaults', get: 'getDeadManSwitchPolicy', update: 'updateDeadManSwitchPolicy', fields: [
+  life: { label: 'Duy trì kết nối', settingKey: 'deadManSwitch.defaults', get: 'getDeadManSwitchPolicy', update: 'updateDeadManSwitchPolicy', fields: [
     number('defaultFrequencyDays', 'Chu kỳ điểm danh', 1, 365),
     number('defaultGracePeriodDays', 'Thời gian gia hạn', 1, 180),
     number('reminderBeforeDays', 'Nhắc trước kỳ điểm danh', 1, 60),

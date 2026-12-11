@@ -120,7 +120,7 @@ export function translateApiError(error, overrides = {}) {
   const raw = (error?.message ?? '').trim()
   const known = translateMessage(raw)
   if (known) return known
-  return DEFAULT_BY_STATUS[status] ?? (raw || 'Đã có lỗi xảy ra. Vui lòng thử lại.')
+  return DEFAULT_BY_STATUS[status] ?? 'Đã có lỗi xảy ra. Vui lòng thử lại.'
 }
 
 /** Lỗi theo trường của BE ({ newPassword: ['...'] }) → { newPassword: 'câu tiếng Việt' }. */

@@ -3,6 +3,8 @@ import { executorDb, persistExecutorDb } from '../executorDb'
 import { userFromRequest } from '../helpers'
 import { canChatOnCase } from '../../utils/handoverStatus'
 import { mockAttachment, parseMultipart, readMessageInput } from '../multipart'
+import { db, persist } from '../db'
+import { addWorkflowNotification } from '../notificationInbox'
 
 // Giả lập tag Executor + HandoverCases của BE /api/v1, lỗi dạng ProblemResponse có `code`.
 const API = '*/api/v1'
@@ -276,6 +278,35 @@ export const executorHandlers = [
     const body = await request.json().catch(() => ({}))
     addHistory(c, 'In_Progress', 'ReleaseGrants', user, body?.note ?? null)
     c.releasedAt = new Date().toISOString()
+    persistExecutorDb()
+    return HttpResponse.json(summaryOf(c))
+  }),
+
+  http.post(`${API}/executor/cases/:id/complete`, ({ request, params }) => {
+    const { user, err } = executorFrom(request)
+    if (err) return err
+    const { c, err: caseError } = findOwnCase(user, params.id)
+    if (caseError) return caseError
+    if (c.status !== 'In_Progress') return problem(409, 'HANDOVER_INVALID_STATE', 'The case is not in progress.')
+    const assignment = executorDb().assignments.find(row =>
+      row.vaultId === c.vaultId && row.executorId === user.id && row.status === 'Active',
+    )
+    if (!assignment) return notFound()
+    const completedAt = new Date().toISOString()
+    addHistory(c, 'Completed', 'CompleteHandover', user)
+    c.completedAt = completedAt
+    Object.assign(assignment, { status: 'Completed', endedAt: completedAt, endReason: 'Đã hoàn tất bàn giao.' })
+    for (const grant of db().beneficiaryGrants || []) {
+      if (String(grant.caseId) !== String(c.caseId) || String(grant.vaultId) !== String(c.vaultId) || grant.caseNumber !== c.caseNumber) continue
+      grant.requestStatus = 'Completed'
+      grant.vaultStatus = 'Closed'
+      grant.timeline = [...(grant.timeline || []), c.timeline[c.timeline.length - 1]]
+    }
+    addWorkflowNotification(user.id, {
+      role: 'Executor', type: 'HandoverCompleted', title: 'Đã hoàn tất bàn giao',
+      message: `Hồ sơ ${c.caseNumber} đã hoàn tất bàn giao và kho đã đóng.`, relatedEntityType: 'HandoverRequest', relatedEntityId: c.caseId,
+    })
+    persist()
     persistExecutorDb()
     return HttpResponse.json(summaryOf(c))
   }),

@@ -1,3 +1,4 @@
+import { translateApiError } from '../../utils/apiErrors'
 import { useState } from 'react'
 import { ownerAccountApi as api } from '../../callapi/ownerAccountApi'
 import { useAuth } from '../../hooks/useAuth'
@@ -20,7 +21,7 @@ function AccountForm({ action, profile, onClose, onSave, session }) {
       else await api.setupEmail()
       if (kind === 'Email' || kind === 'Totp') setMethod(kind)
       if (kind !== 'Totp') setSetup({ sent: true })
-    } catch (err) { setError(err.message || 'Không thể gửi yêu cầu.') }
+    } catch (err) { setError(translateApiError(err)) }
     finally { setBusy(false) }
   }
   return <OwnerDialog title={{ profile: 'Cập nhật thông tin tài khoản', password: profile.hasPassword ? 'Đổi mật khẩu' : 'Thiết lập mật khẩu', twoFactor: 'Quản lý xác thực hai bước', revoke: 'Thu hồi phiên đăng nhập?' }[action]} confirmLabel="Lưu thay đổi" onClose={onClose} onConfirm={async () => {
@@ -62,7 +63,7 @@ export default function OwnerAccountControls({ profile, onRefresh }) {
   const [twoFactor, setTwoFactor] = useState(null)
   const [codes, setCodes] = useState(null), [notice, setNotice] = useState(''), [error, setError] = useState(''), [loading, setLoading] = useState(false)
   return <>
-    <div className="own-inline-actions"><button className="own-btn secondary" disabled={!profile} onClick={() => setAction('profile')}>Sửa thông tin</button><button className="own-btn secondary" disabled={!profile} onClick={() => setAction('password')}>{profile?.hasPassword === false ? 'Thiết lập mật khẩu' : 'Đổi mật khẩu'}</button><button className="own-btn secondary" disabled={!profile || typeof profile.twoFactorEnabled !== 'boolean'} onClick={async () => { setLoading(true); setError(''); try { setTwoFactor(await api.twoFactor()); setAction('twoFactor') } catch (err) { setError(err.message || 'Không thể tải trạng thái 2FA.') } finally { setLoading(false) } }}>Quản lý 2FA</button><button className="own-btn secondary" disabled={loading} onClick={async () => { setLoading(true); setError(''); try { setSessions(await api.sessions()) } catch (err) { setError(err.message || 'Không thể tải các phiên.') } finally { setLoading(false) } }}>Quản lý phiên</button></div>
+    <div className="own-inline-actions"><button className="own-btn secondary" disabled={!profile} onClick={() => setAction('profile')}>Sửa thông tin</button><button className="own-btn secondary" disabled={!profile} onClick={() => setAction('password')}>{profile?.hasPassword === false ? 'Thiết lập mật khẩu' : 'Đổi mật khẩu'}</button><button className="own-btn secondary" disabled={!profile || typeof profile.twoFactorEnabled !== 'boolean'} onClick={async () => { setLoading(true); setError(''); try { setTwoFactor(await api.twoFactor()); setAction('twoFactor') } catch (err) { setError(translateApiError(err)) } finally { setLoading(false) } }}>Quản lý 2FA</button><button className="own-btn secondary" disabled={loading} onClick={async () => { setLoading(true); setError(''); try { setSessions(await api.sessions()) } catch (err) { setError(translateApiError(err)) } finally { setLoading(false) } }}>Quản lý phiên</button></div>
     {notice && <p className="own-success" role="status">{notice}</p>}{error && <p className="own-error" role="alert">{error}</p>}
     {sessions && <section className="own-panel own-pad"><h3>Phiên đăng nhập</h3>{sessions.length === 0 ? <p>Không có phiên đang hoạt động.</p> : sessions.map(session => <div className="own-history" key={session.id}><span>{session.isCurrent ? 'Phiên hiện tại' : 'Thiết bị khác'} · {dateLabel(session.lastUsedAt)} · hết hạn {dateLabel(session.expiresAt)}</span><button className="own-btn danger" onClick={() => { setSelected(session); setAction('revoke') }}>Thu hồi phiên</button></div>)}</section>}
     {action && profile && <AccountForm key={action} action={action} profile={action === 'twoFactor' && twoFactor ? { ...profile, twoFactorEnabled: twoFactor.enabled, twoFactorMethod: twoFactor.method } : profile} session={selected} onClose={() => setAction(null)} onSave={recovery => { setCodes(recovery || null); setNotice('Đã cập nhật theo phản hồi hệ thống.'); setSessions(null); onRefresh() }} />}

@@ -75,19 +75,11 @@ export default function BeneficiaryReceiptsPage() {
   }, [])
 
   const enrichedItems = useMemo(() => {
-    const caseTotal = {}
-    const caseConfirmed = {}
-    items.forEach((it) => {
-      caseTotal[it.caseId] = (caseTotal[it.caseId] || 0) + 1
-      if (it.status === 'Received') caseConfirmed[it.caseId] = (caseConfirmed[it.caseId] || 0) + 1
-    })
     return items.map((it) => {
       const saved = receiptDetailsByGrant[it.grantId]
-      const caseCompleted = caseTotal[it.caseId] > 0 && caseConfirmed[it.caseId] === caseTotal[it.caseId]
       return {
         ...it,
         ownerName: ownerByVaultId[it.vaultId] || 'Chủ sở hữu kho di sản',
-        handoverStatus: caseCompleted ? 'Completed' : 'InProgress',
         receiptId: saved?.receiptId ?? null,
         receiptNote: saved?.note ?? null,
       }
@@ -117,11 +109,7 @@ export default function BeneficiaryReceiptsPage() {
       ...prev,
       [res.grantId]: res,
     }))
-    setBanner(
-      res.requestAutoCompleted
-        ? `Đã xác nhận biên nhận #${res.receiptId} cho "${res.assetName}". Tất cả tài sản trong hồ sơ đã hoàn tất bàn giao.`
-        : `Đã ghi nhận xác nhận biên nhận #${res.receiptId} cho "${res.assetName}".`,
-    )
+    setBanner(`Đã ghi nhận xác nhận biên nhận #${res.receiptId} cho "${res.assetName}".`)
     loadReceipts()
   }
 
@@ -158,11 +146,6 @@ export default function BeneficiaryReceiptsPage() {
       key: 'status',
       label: 'Trạng thái',
       render: (row) => <StatusBadge status={row.status} />,
-    },
-    {
-      key: 'handoverStatus',
-      label: 'Hồ sơ',
-      render: (row) => <StatusBadge status={row.handoverStatus} />,
     },
     {
       key: 'time',
@@ -223,7 +206,7 @@ export default function BeneficiaryReceiptsPage() {
           <span className="av-stat-sub">Cần xác nhận sau khi kiểm tra</span>
         </div>
         <div className="av-stat-card">
-          <span className="av-stat-label">Đã hoàn tất</span>
+          <span className="av-stat-label">Đã xác nhận</span>
           <strong className="av-stat-value">{stats.confirmed}</strong>
           <span className="av-stat-sub">Đã lưu chứng từ kiểm toán</span>
         </div>

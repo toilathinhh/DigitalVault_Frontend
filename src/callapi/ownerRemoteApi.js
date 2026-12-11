@@ -1,5 +1,6 @@
 import { parsePercentage, validateLifeSettings } from '../utils/owner/rules'
 import { auditActionLabel, auditTarget } from '../utils/auditLabels'
+import { secretError } from '../utils/owner/secret'
 
 const failure = (status, code, message) => Object.assign(new Error(message), { status, code })
 const mismatch = () => failure(502, 'OWNER_CONTRACT_MISMATCH', 'Dữ liệu hệ thống chưa khớp định dạng được hỗ trợ.')
@@ -38,13 +39,16 @@ function allocation(dto, vaultId, assetId) {
 const document = dto => ({ id: id(dto.id), assetId: id(dto.assetId), name: dto.fileName, size: dto.sizeBytes, contentType: dto.contentType, documentType: dto.documentType, createdAt: dto.uploadedAt })
 const assignment = dto => dto == null ? null : ({ id: id(dto.assignmentId), userId: id(dto.executorId), fullName: dto.executorName, method: dto.assignmentMethod, status: dto.status, assignedAt: dto.assignedAt, acceptDeadline: dto.acceptDeadline, respondedAt: dto.respondedAt, endedAt: dto.endedAt, endReason: dto.endReason })
 const caseRow = dto => ({ id: id(dto.id), vaultId: id(dto.vaultId), vaultName: dto.vaultName, status: dto.status, requestType: dto.requestType, createdAt: dto.initiatedAt, submittedAt: dto.submittedAt, completedAt: dto.completedAt })
-const auditRow = dto => ({ id: id(dto.id), occurredAt: dto.timestamp, action: auditActionLabel(dto.action), outcome: dto.result, actorName: dto.actorName, resourceName: auditTarget(dto) })
+const auditRow = dto => ({ id: id(dto.id), occurredAt: dto.timestamp, actionCode: dto.action, action: auditActionLabel(dto.action), outcome: dto.result, actorName: dto.actorName, resourceName: auditTarget(dto) })
+const vaultAccessRow = dto => ({ ...auditRow(dto), resourceName: typeof dto.entityName === 'string' && dto.entityName.trim() ? dto.entityName : null })
 function metadata(input, isAsset, update = false) {
   const description = input.description ?? null
   if (typeof input.name !== 'string' || !input.name.trim() || input.name.trim().length > 100 || input.name.includes('\0')) throw invalid('Tên bắt buộc, tối đa 100 ký tự.')
   if (description != null && (typeof description !== 'string' || description.trim().length > (isAsset ? 1000 : 500) || description.includes('\0'))) throw invalid('Mô tả vượt giới hạn hoặc chứa ký tự không hợp lệ.')
   if (update && !input.version) throw invalid('Cần tải lại phiên bản dữ liệu trước khi lưu.')
-  return { name: input.name.trim(), description, ...(isAsset ? { category: input.category } : {}), ...(update ? { version: input.version } : {}) }
+  const error = isAsset && secretError(input.secret)
+  if (error) throw invalid(error)
+  return { name: input.name.trim(), description, ...(isAsset ? { category: input.category, ...(Object.hasOwn(input, 'secret') && input.secret !== undefined ? { secret: input.secret == null ? null : { ...input.secret } } : {}) } : {}), ...(update ? { version: input.version } : {}) }
 }
 function percentInput(input, update = false) {
   const points = parsePercentage(input.percentage)
@@ -72,6 +76,29 @@ export function createDeployedOwnerApi(request) {
   }
   const cases = (params, signal) => get('/owner/handover-cases', paging(params), signal).then(result => page(result, caseRow))
   const api = {
+    dashboard: async signal => {
+      const dto = await get('/owner/dashboard', undefined, signal)
+      const counts = [dto?.vaultCount, dto?.assetCount, dto?.beneficiaryCount, dto?.openHandoverCases, dto?.allocation?.fully, dto?.allocation?.partially, dto?.allocation?.unallocated, dto?.executor?.vaultsWithExecutor, dto?.executor?.vaultsWithoutExecutor]
+      const life = dto?.proofOfLife
+      const date = value => value === null || typeof value === 'string' && Number.isFinite(Date.parse(value))
+      if (counts.some(value => !Number.isInteger(value) || value < 0) || !life || typeof life.status !== 'string' || !Number.isInteger(life.intervalDays) || !Number.isInteger(life.graceDays) || !date(life.lastConfirmedAt) || !date(life.nextDueAt)) throw mismatch()
+      return dto
+    },
+    readiness: async (v, signal) => {
+      const dto = await get(`${vaultPath(v)}/readiness`, undefined, signal)
+      if (typeof dto?.isReady !== 'boolean' || !Array.isArray(dto.items)) throw mismatch()
+      return dto
+    },
+    beneficiaries: async (v, signal) => {
+      const rows = await get(`${vaultPath(v)}/beneficiaries`, undefined, signal)
+      if (!Array.isArray(rows)) throw mismatch()
+      return rows
+    },
+    secret: async (v, a, signal) => {
+      const dto = await get(`${assetPath(v, a)}/secret`, undefined, signal)
+      if (dto?.secret == null || secretError(dto.secret)) throw mismatch()
+      return { secret: dto.secret }
+    },
     vaults: (params = {}, signal) => get('/vaults', { ...paging(params), ...(params.status ? { Status: params.status } : {}) }, signal).then(result => page(result, vault)),
     vault: (v, signal) => get(vaultPath(v), undefined, signal).then(vault),
     createVault: async input => vault(await write('post', '/vaults', metadata(input, false))),
@@ -118,11 +145,11 @@ export function createDeployedOwnerApi(request) {
     download: (v, a, d, signal) => request('get', `${assetPath(v, a)}/documents/${id(d)}/content`, undefined, { responseType: 'blob', signal }),
     removeDocument: (v, a, d) => write('delete', `${assetPath(v, a)}/documents/${id(d)}`),
     activity: (params, signal) => get('/me/activity', paging(params), signal).then(result => page(result, auditRow)),
-    accessLog: (v, params = {}, signal) => get(`/owner/vaults/${id(v)}/access-log`, { ...paging(params), ...(params.from ? { From: params.from } : {}), ...(params.to ? { To: params.to } : {}) }, signal).then(result => page(result, auditRow)),
+    accessLog: (v, params = {}, signal) => get(`/owner/vaults/${id(v)}/access-log`, { ...paging(params), ...(params.from ? { From: params.from } : {}), ...(params.to ? { To: params.to } : {}) }, signal).then(result => page(result, vaultAccessRow)),
     cases,
     caseOptions: signal => collect('/owner/handover-cases', caseRow, signal),
     profile: async signal => { const result = await get('/me', undefined, signal); return { id: id(result.id), fullName: result.fullName, email: result.email, phone: result.phone, roles: result.roles, hasPassword: result.hasPassword, twoFactorEnabled: result.twoFactorEnabled, twoFactorMethod: result.twoFactorMethod, googleLinked: result.googleLinked } },
-    readiness: unavailable, activateVault: unavailable, secret: unavailable,
+    activateVault: unavailable,
   }
   api.timeline = async (caseId, signal) => {
     const rows = await get(`/handover-cases/${id(caseId)}/timeline`, undefined, signal)

@@ -8,7 +8,7 @@ import { resetOwnerDb, ownerDb } from '../../mocks/ownerDb'
 import { renderApp } from '../../test/renderApp'
 import { ownerApi } from '../../callapi/ownerApi'
 
-const caseId = '30000000-0000-4000-8000-000000000001'
+const caseId = '1'
 beforeEach(async () => {
   resetOwnerDb()
   const result = await auth.login('owner@example.com', DEMO_PASSWORD)
@@ -20,18 +20,18 @@ it('requests an OTP, rejects a wrong code, then halts and refreshes server state
   renderApp('/owner/handovers/' + caseId)
   await user.click(await screen.findByRole('button', { name: 'Dừng hồ sơ', exact: true }))
   const dialog = await screen.findByRole('dialog')
-  await user.type(within(dialog).getByLabelText('Lý do dừng'), 'Tôi vẫn đang hoạt động')
+  await user.type(within(dialog).getByLabelText('Lý do dừng'), 'Xác nhận kết nối')
   await user.click(within(dialog).getByRole('button', { name: 'Yêu cầu OTP' }))
   await user.type(within(dialog).getByLabelText('Mã OTP'), '000000')
   await user.click(within(dialog).getByRole('button', { name: 'Xác nhận dừng' }))
-  expect(await within(dialog).findByRole('alert')).toHaveTextContent(/OTP/)
+  expect(await within(dialog).findByRole('alert')).toHaveTextContent(/Mã xác nhận không đúng hoặc đã hết hạn/)
   await user.clear(within(dialog).getByLabelText('Mã OTP'))
   await user.type(within(dialog).getByLabelText('Mã OTP'), '123456')
   await user.click(within(dialog).getByRole('button', { name: 'Xác nhận dừng' }))
   expect(await screen.findByRole('status')).toHaveTextContent(/Đã dừng/)
   expect(ownerDb().cases[0].status).toBe('Cancelled')
   expect(ownerDb().vaults.find(v => v.id === ownerDb().cases[0].vaultId).status).toBe('Active')
-  expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toContain('Tôi vẫn đang hoạt động')
+  expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toContain('Xác nhận kết nối')
 })
 
 it.each(['Approved', 'In_Progress', 'Completed', 'FutureState'])('does not allow halt for %s', async status => {
