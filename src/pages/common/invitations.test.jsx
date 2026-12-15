@@ -1,17 +1,19 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import * as auth from '../../callapi/authApi'
 import { DEMO_PASSWORD, db } from '../../mocks/db'
 import { invitationDb } from '../../mocks/invitationDb'
 import { ownerDb, resetOwnerDb } from '../../mocks/ownerDb'
 import { renderApp } from '../../test/renderApp'
+import { clearPendingInvitation, savePendingInvitation } from '../../utils/invitation'
 import { saveTokens } from '../../utils/tokenStorage'
 
 const location = () => screen.getByTestId('location').textContent
 const MINH_ANH = 'minhanh@example.com'
 
 beforeEach(() => resetOwnerDb())
+afterEach(() => clearPendingInvitation())
 
 /** Lời mời đang chờ như BE tạo sau khi Chủ kho gửi. */
 function seedInvitation(email = MINH_ANH, extra = {}) {
@@ -82,6 +84,21 @@ describe('Trang lời mời', () => {
     expect(await screen.findByText('Bạn đã từ chối lời mời.')).toBeInTheDocument()
     expect(await screen.findByText('Bạn không có lời mời nào đang chờ.')).toBeInTheDocument()
     expect(invitationDb().items[0].status).toBe('Declined')
+  })
+})
+
+describe('Đăng ký xong vào luôn (vd Google không 2FA)', () => {
+  it('registerPage_AuthenticatedWithPendingInvitation_GoesToInvitations', async () => {
+    savePendingInvitation('token-abc')
+    await signInDirectly(MINH_ANH)
+    renderApp('/register')
+    await waitFor(() => expect(location()).toBe('/invitations'))
+  })
+
+  it('registerPage_AuthenticatedWithoutInvitation_GoesToPortalHome', async () => {
+    await signInDirectly(MINH_ANH)
+    renderApp('/register')
+    await waitFor(() => expect(location()).toMatch(/^\/owner\//))
   })
 })
 
