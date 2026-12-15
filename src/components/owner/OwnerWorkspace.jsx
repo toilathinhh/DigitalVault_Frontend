@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link, Outlet, useLocation, useMatch, useNavigate } from 'react-router-dom'
 import { Archive, LockKeyhole } from 'lucide-react'
 import { OwnerContext } from '../../contexts/ownerContext'
@@ -8,6 +8,10 @@ import { useAuth } from '../../hooks/useAuth'
 import OwnerAsyncState from './OwnerAsyncState'
 import { ownerStatusLabel } from '../../pages/owner/labels'
 import '../../styles/owner/owner.css'
+
+const OwnerDemoPanel = import.meta.env.VITE_USE_MOCK !== 'false'
+  ? lazy(() => import('./OwnerDemoPanel'))
+  : null
 
 export default function OwnerWorkspace() {
   const [vaultPage, setVaultPage] = useState(1)
@@ -44,6 +48,7 @@ export default function OwnerWorkspace() {
         {(vaults.data?.totalCount > 20 || vaultPage > 1) && <div className="own-pagination"><span>Danh sách kho · Trang {vaultPage}</span><div><button className="own-btn secondary" disabled={vaultPage <= 1} onClick={() => setVaultPage(n => n - 1)}>Kho trước</button><button className="own-btn secondary" disabled={vaultPage * 20 >= (vaults.data?.totalCount || 0)} onClick={() => setVaultPage(n => n + 1)}>Kho tiếp theo</button></div></div>}
       </OwnerAsyncState>
       {(independent || (!vaults.loading && !vaults.error)) && <Outlet key={`${ownerId}:${independent ? '' : vaultId}:${location.pathname}:${params.get('assetId') || ''}`} />}
+      {OwnerDemoPanel && <Suspense fallback={null}><OwnerDemoPanel /></Suspense>}
     </div>
   </OwnerContext.Provider>
 }

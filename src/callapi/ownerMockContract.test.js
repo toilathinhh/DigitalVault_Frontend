@@ -71,11 +71,11 @@ describe('Owner MSW emits the same wire DTOs used by the real adapter', () => {
     let saved
     try {
       const form = new FormData()
-      form.append('File', new BrowserFile(['synthetic'], 'synthetic.txt', { type: 'text/plain' }))
+      form.append('File', new BrowserFile(['%PDF-1.4\n'], 'synthetic.pdf', { type: 'application/pdf' }))
       form.append('DocumentType', 'Other')
       saved = await raw('post', documents, form)
     } finally { vi.unstubAllGlobals() }
-    expect(saved).toMatchObject({ assetId: asset.id, fileName: 'synthetic.txt', documentType: 'Other', sizeBytes: 9, contentType: 'text/plain' })
+    expect(saved).toMatchObject({ assetId: asset.id, fileName: 'synthetic.pdf', documentType: 'Other', sizeBytes: 9, contentType: 'application/pdf' })
     expect(Number.isInteger(saved.id)).toBe(true)
     expect(saved.sha256).toMatch(/^[a-f0-9]{64}$/)
     expect(saved).not.toHaveProperty('protection')

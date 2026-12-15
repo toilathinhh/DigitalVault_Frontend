@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ownerApi } from '../../callapi/ownerApi'
+import { ownerApi, subscribeOwner } from '../../services/owner'
 import { useAuth } from '../useAuth'
 
 export function useOwnerResource(method, ...args) {
@@ -9,6 +9,7 @@ export function useOwnerResource(method, ...args) {
   const [revision, setRevision] = useState(0)
   const [state, setState] = useState({ identity: '', loading: true, data: null, error: null })
   const reload = useCallback(() => setRevision(n => n + 1), [])
+  useEffect(() => subscribeOwner(reload), [reload])
   useEffect(() => {
     let current = true
     const controller = new AbortController()

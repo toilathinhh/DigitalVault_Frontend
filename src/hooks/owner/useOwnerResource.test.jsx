@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '../../contexts/authContextInstance'
-import { ownerApi } from '../../callapi/ownerApi'
+import { ownerApi } from '../../services/owner'
 import { useOwnerResource } from './useOwnerResource'
 
 function Probe({ vaultId }) {

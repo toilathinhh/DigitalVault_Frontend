@@ -1,5 +1,10 @@
 // Presentation only: keep the API's enum values unchanged.
 const STATUS_LABELS = {
+  DRAFT: 'Bản nháp', ACTIVE: 'Đang hoạt động', ON_HOLD: 'Đóng băng · chờ xác minh', CLOSED: 'Đã đóng',
+  PENDING: 'Chờ chấp nhận', ACCEPTED: 'Đã chấp nhận', DECLINED: 'Đã từ chối', REVOKED: 'Đã thu hồi', EXPIRED: 'Đã hết hạn',
+  WAITING_FOR_EVIDENCE: 'Chờ chứng cứ', UNDER_REVIEW: 'Đang xác minh', MORE_EVIDENCE_REQUIRED: 'Cần bổ sung chứng cứ',
+  APPROVED: 'Đã phê duyệt', REJECTED: 'Đã từ chối', IN_HANDOVER: 'Đang bàn giao', COMPLETED: 'Đã hoàn tất', CANCELLED: 'Đã hủy',
+  GRACE_PERIOD: 'Đang trong ân hạn', VERIFICATION_REQUIRED: 'Cần xác minh', PAUSED: 'Dừng lịch', LOCKED: 'Đã khóa', RELEASED: 'Đã bàn giao', RECEIVED: 'Đã nhận',
   Pending_Executor: 'Chờ người thi hành', Additional_Info: 'Cần bổ sung thông tin', In_Progress: 'Đang bàn giao', Paused: 'Tạm dừng', Failure: 'Không thành công', Draft: 'Bản nháp', Active: 'Đang hoạt động', Removed: 'Đã gỡ',
   PendingAcceptance: 'Chờ nhận việc', Expired: 'Hết hạn', Pending: 'Chờ xác nhận', Revoked: 'Đã thu hồi', Accepted: 'Đã nhận việc',
   Pending_Legal: 'Chờ xác minh pháp lý', Approved: 'Đã phê duyệt',

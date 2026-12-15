@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ownerApi } from '../../callapi/ownerApi'
+import { ownerApi } from '../../services/owner'
 import OwnerDialog from './OwnerDialog'
 
 export default function OwnerInstructions({ vaultId, assetId, record, disabled, onRefresh }) {
@@ -19,8 +19,8 @@ export default function OwnerInstructions({ vaultId, assetId, record, disabled, 
     <button className="own-btn secondary" disabled={disabled || !known || !record.version} onClick={() => { setNotice(''); setDraft({ text: record.handoverInstructions || '', version: record.version }) }}>Cập nhật hướng dẫn</button>
     <p className="own-muted">Không nhập mật khẩu hoặc khóa truy cập. Nội dung chỉ được gửi khi bạn xác nhận lưu.</p>
     {draft && <OwnerDialog title="Cập nhật hướng dẫn bàn giao" confirmLabel="Lưu hướng dẫn" onClose={() => setDraft(null)} onConfirm={save}>
-      <label className="own-field">Nội dung hướng dẫn<textarea aria-label="Nội dung hướng dẫn" autoComplete="off" maxLength={4000} value={draft.text} onChange={e => setDraft({ ...draft, text: e.target.value })} /></label>
-      <p className="own-muted">Tối đa 4000 ký tự. Để trống và lưu để gỡ nội dung cũ.</p>
+      <label className="own-field">Nội dung hướng dẫn<textarea aria-label="Nội dung hướng dẫn" autoComplete="off" maxLength={2000} value={draft.text} onChange={e => setDraft({ ...draft, text: e.target.value })} /></label>
+      <p className="own-muted">Tối đa 2.000 ký tự. Hướng dẫn tài sản là bắt buộc.</p>
     </OwnerDialog>}
   </section>
 }

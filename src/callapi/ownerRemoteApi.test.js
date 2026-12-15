@@ -81,7 +81,7 @@ describe('Deployed Owner contract adapter — local fixtures, no live mutations'
   })
   it('uses sourced life bounds and confirmed access-date query names', async () => {
     const { api, request } = setup(page([]))
-    await expect(api.saveLife({ intervalDays: 29, graceDays: 30 })).rejects.toMatchObject({ status: 400 })
+    await expect(api.saveLife({ intervalDays: 6, graceDays: 30 })).rejects.toMatchObject({ status: 400 })
     await expect(api.saveLife({ intervalDays: 90, graceDays: 91 })).rejects.toMatchObject({ status: 400 })
     expect(request).not.toHaveBeenCalled()
     await api.accessLog('2', { page: 2, pageSize: 10, from: '2026-12-01T00:00:00Z', to: '2026-12-03T00:00:00Z', action: 'unsupported' })

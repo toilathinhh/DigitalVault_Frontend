@@ -36,6 +36,8 @@ export default defineConfig(({ mode }) => {
       } : {},
     },
     test: {
+      // Ignore archived checkouts under .idea; test this workspace's source only.
+      include: ['src/**/*.test.{js,jsx}'],
       environment: 'jsdom',
       // Bound concurrent jsdom/MSW workers; default CPU-count fan-out starves DOM waits locally.
       maxWorkers: 2,

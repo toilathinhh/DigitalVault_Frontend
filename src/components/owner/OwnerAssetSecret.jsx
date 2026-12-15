@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ownerApi } from '../../callapi/ownerApi'
+import { ownerApi } from '../../services/owner'
 import { useAuth } from '../../hooks/useAuth'
 import { getSessionRevision } from '../../utils/tokenStorage'
 import { secretError, secretFromFields } from '../../utils/owner/secret'
@@ -14,7 +14,10 @@ function SecretRequest({ vaultId, assetId, category, onRetry }) {
   useEffect(() => {
     let current = true
     const controller = new AbortController(), revision = getSessionRevision()
-    ownerApi.secret(vaultId, assetId, controller.signal).then(dto => {
+    Promise.resolve().then(() => {
+      controller.signal.throwIfAborted()
+      return ownerApi.secret(vaultId, assetId, controller.signal)
+    }).then(dto => {
       if (dto?.secret == null || secretError(dto.secret)) throw new Error('SECRET_CONTRACT_MISMATCH')
       if (current && revision === getSessionRevision()) setState({ loading: false, data: dto.secret, error: null })
     }).catch(error => {
@@ -35,17 +38,18 @@ function SecretRequest({ vaultId, assetId, category, onRetry }) {
 }
 
 function SecretEditor({ vaultId, asset, clear, onClose, onSaved }) {
-  const [fields, setFields] = useState([])
+  const [fields, setFields] = useState([]), [original] = useState(asset)
+  const [content, setContent] = useState('')
   const mounted = useRef(false)
   useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
   return <OwnerDialog title={clear ? 'Xóa thông tin bí mật?' : 'Thay thông tin bí mật'} confirmLabel={clear ? 'Xác nhận xóa bí mật' : 'Lưu thông tin bí mật'} onClose={onClose} onConfirm={async () => {
-    if (!clear && !fields.length) throw new Error('Thêm ít nhất một trường để thay thông tin bí mật.')
+    if (!clear && !fields.length && !content) throw new Error('Nhập nội dung mật giả lập hoặc ít nhất một trường để thay thông tin bí mật.')
     const invalid = !clear && validateAssetFields(asset.category, fields)
     if (invalid) throw new Error(invalid)
-    const secret = clear ? {} : secretFromFields(fields)
+    const secret = clear ? {} : { ...secretFromFields(fields), ...(content ? { confidentialContent: content } : {}) }
     const revision = getSessionRevision()
     try {
-      await ownerApi.updateAsset(vaultId, asset.id, { name: asset.name, category: asset.category, description: asset.description, version: asset.version, secret })
+      await ownerApi.updateAsset(vaultId, asset.id, { name: asset.name, category: asset.category, description: asset.description, version: original.version, secret })
     } catch (error) {
       if (error.status === 409) throw new Error('Dữ liệu đã thay đổi. Đóng hộp thoại và tải lại tài sản trước khi thử lại; bản nhập hiện tại chưa được lưu.', { cause: error })
       throw new Error('Chưa lưu được thông tin bí mật. Kiểm tra quyền, phiên đăng nhập và kết nối rồi thử lại.', { cause: error })
@@ -54,7 +58,7 @@ function SecretEditor({ vaultId, asset, clear, onClose, onSaved }) {
     setFields([])
     onSaved()
   }}>
-    {clear ? <p>Toàn bộ trường bí mật của tài sản này sẽ được xóa. Thông tin hồ sơ và phân bổ được giữ lại.</p> : <><p>Nhập toàn bộ thông tin mới để thay thế. Không cần tải bí mật hiện tại để chỉnh sửa.</p><OwnerTypedSecretFields category={asset.category} fields={fields} onChange={setFields} /></>}
+    {clear ? <p>Toàn bộ trường bí mật của tài sản này sẽ được xóa. Thông tin hồ sơ và lời mời được giữ lại.</p> : <><p>Nhập toàn bộ thông tin mới để thay thế. Chỉ sử dụng nội dung giả lập trong mock.</p><label className="own-field">Nội dung mật giả lập<textarea autoComplete="off" maxLength={4000} value={content} onChange={e => setContent(e.target.value)} /></label><OwnerTypedSecretFields category={asset.category} fields={fields} onChange={setFields} /></>}
   </OwnerDialog>
 }
 

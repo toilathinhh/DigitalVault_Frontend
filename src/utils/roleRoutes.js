@@ -19,6 +19,8 @@ export const ROLE_INFO = Object.freeze({
 const ROLE_BY_LOWER = Object.fromEntries(Object.keys(ROLE_INFO).map((r) => [r.toLowerCase(), r]))
 
 export function normalizeRole(role) {
+  // USER can create/manage its own vault; other portals still need explicit claims.
+  if (typeof role === 'string' && role.trim().toUpperCase() === 'USER') return 'Owner'
   return typeof role === 'string' ? ROLE_BY_LOWER[role.trim().toLowerCase()] ?? null : null
 }
 

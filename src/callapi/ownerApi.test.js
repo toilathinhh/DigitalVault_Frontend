@@ -122,7 +122,7 @@ describe('Owner API with MSW — shared Backend contract and normalizer', () => 
   })
   it('confirms life using server response dates and rejects invalid settings', async () => {
     await expect(ownerApi.saveLife({ intervalDays: -1, graceDays: 30 })).rejects.toMatchObject({ status: 400 })
-    await expect(ownerApi.saveLife({ intervalDays: 29, graceDays: 30 })).rejects.toMatchObject({ status: 400 })
+    await expect(ownerApi.saveLife({ intervalDays: 6, graceDays: 30 })).rejects.toMatchObject({ status: 400 })
     await expect(ownerApi.saveLife({ intervalDays: 90, graceDays: 91 })).rejects.toMatchObject({ status: 400 })
     await ownerApi.saveLife({ intervalDays: 60, graceDays: 15 })
     await ownerApi.confirmLife()

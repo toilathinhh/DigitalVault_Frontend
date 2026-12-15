@@ -1,5 +1,5 @@
 import { beforeEach, expect, it } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DEMO_PASSWORD, DEMO_RECOVERY_CODE } from '../../mocks/db'
 import * as auth from '../../callapi/authApi'
@@ -11,16 +11,21 @@ import { renderApp } from '../../test/renderApp'
 beforeEach(async () => { resetOwnerDb(); const { tokens } = await auth.login('multi@example.com', DEMO_PASSWORD); saveTokens(tokens) })
 it('edits only the current profile and updates the shared account display', async () => {
   const user = userEvent.setup(); renderApp('/owner/security')
-  await user.click(await screen.findByRole('button', { name: 'Sửa thông tin', exact: true }))
+  const edit = await screen.findByRole('button', { name: 'Sửa thông tin', exact: true })
+  await waitFor(() => expect(edit).toBeEnabled())
+  await user.click(edit)
   const dialog = await screen.findByRole('dialog')
   await user.clear(within(dialog).getByLabelText('Họ tên'))
   await user.type(within(dialog).getByLabelText('Họ tên'), 'Synthetic Owner')
   await user.click(within(dialog).getByRole('button', { name: 'Lưu thay đổi', exact: true }))
   expect((await screen.findAllByText('Synthetic Owner', { exact: true })).length).toBeGreaterThan(0)
+  expect(await auth.getMe()).toMatchObject({ fullName: 'Synthetic Owner', email: 'multi@example.com' })
 })
 it('changes a password with token replacement and displays one-time recovery codes for email 2FA', async () => {
   const user = userEvent.setup(); renderApp('/owner/security')
-  await user.click(await screen.findByRole('button', { name: 'Đổi mật khẩu', exact: true }))
+  const changePassword = await screen.findByRole('button', { name: 'Đổi mật khẩu', exact: true })
+  await waitFor(() => expect(changePassword).toBeEnabled())
+  await user.click(changePassword)
   let dialog = await screen.findByRole('dialog')
   await user.type(within(dialog).getByLabelText('Mật khẩu hiện tại'), DEMO_PASSWORD)
   await user.type(within(dialog).getByLabelText('Mật khẩu mới'), 'Synthetic-password-456')

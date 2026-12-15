@@ -112,6 +112,7 @@ export function translateMessage(raw) {
  * @param {Record<number|string,string>} overrides thông báo riêng theo status hoặc theo code
  */
 export function translateApiError(error, overrides = {}) {
+  if (typeof error?.ownerMessage === 'string') return error.ownerMessage
   const status = typeof error?.status === 'number' ? error.status : 0
   const code = error?.code || ''
   if (code && overrides[code]) return overrides[code]
