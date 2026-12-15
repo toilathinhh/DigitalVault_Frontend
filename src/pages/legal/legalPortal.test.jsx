@@ -87,7 +87,7 @@ describe('Cổng Người thẩm định – quyết định', () => {
     const user = userEvent.setup()
     // Hồ sơ không nộp giấy chứng tử (không bắt buộc).
     const c = executorDb().cases.find((x) => x.caseId === 503)
-    c.documents = c.documents.filter((d) => d.documentType !== 'DeathCertificate')
+    c.documents = c.documents.map((d) => ({ ...d, documentType: 'SupportingEvidence' }))
     await openCase(user, 503)
 
     await user.click(screen.getByRole('button', { name: 'Duyệt' }))
@@ -96,6 +96,13 @@ describe('Cổng Người thẩm định – quyết định', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Duyệt hồ sơ' }))
     expect(await screen.findByText(/Đã duyệt hồ sơ/)).toBeInTheDocument()
     expect(caseStatus(503)).toBe('Approved')
+  })
+
+  it('legalDetail_NoEvidence_CannotApprove', async () => {
+    const user = userEvent.setup()
+    executorDb().cases.find((x) => x.caseId === 503).documents = []
+    await openCase(user, 503)
+    expect(screen.getByRole('button', { name: 'Duyệt' })).toBeDisabled()
   })
 
   it('legalDetail_RejectAndRequestInfo_RequireComment', async () => {

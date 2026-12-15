@@ -10,6 +10,7 @@ import LoadingScreen from '../../components/common/LoadingScreen'
 import MockNotice from '../../components/common/MockNotice'
 import { useAuth } from '../../hooks/useAuth'
 import { homePathFor } from '../../utils/roleRoutes'
+import { readPendingInvitation } from '../../utils/invitation'
 import { getPortalPreference } from '../../utils/tokenStorage'
 import { isAppMethod } from '../../utils/twoFactor'
 
@@ -29,7 +30,8 @@ const POINTS = [
 export default function LoginPage() {
   const { status, user } = useAuth()
   const location = useLocation()
-  const from = location.state?.from
+  // Đang có lời mời chờ trả lời (mở link rồi phải đăng nhập / đăng ký) → đăng nhập xong quay lại trang lời mời.
+  const from = location.state?.from ?? (readPendingInvitation() ? '/invitations' : undefined)
   const [notice, setNotice] = useState(location.state?.notice ?? '')
   const [challenge, setChallenge] = useState(() => ( // { value: TwoFactorChallengeResponse, email }
     location.state?.challenge ? { value: location.state.challenge, email: '' } : null

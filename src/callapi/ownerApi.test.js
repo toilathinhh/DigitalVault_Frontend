@@ -138,7 +138,7 @@ describe('Owner API with MSW — shared Backend contract and normalizer', () => 
     await login('owner@example.com')
     await expect(ownerApi.secret(vault.id, asset.id)).rejects.toMatchObject({ status: 404 })
   })
-  it('excludes revoked executors permanently and leaves assignment unchanged when no replacement exists', async () => {
+  it('excludes revoked executors and never auto-picks a replacement after revoking', async () => {
     const vault = (await ownerApi.vaults()).items[0]
     const asset = (await ownerApi.assets(vault.id)).items[0]
     await ownerApi.allocate(vault.id, asset.id, { email: 'beneficiary@example.com', percentage: '100' })
@@ -146,11 +146,10 @@ describe('Owner API with MSW — shared Backend contract and normalizer', () => 
     ownerDb().vaults.find(v => v.id === vault.id).status = 'Active'
     const original = (await ownerApi.executor(vault.id)).current.userId
     await ownerApi.revokeExecutor(vault.id)
-    const replacement = await ownerApi.executor(vault.id)
-    expect(replacement.current.userId).not.toBe(original)
+    // BE mới: gỡ người thi hành thì kho không có ai cho đến khi Chủ kho mời / chọn người khác.
+    expect((await ownerApi.executor(vault.id)).current).toBeNull()
     expect((await ownerApi.candidates(vault.id)).items.map(u => u.userId)).not.toContain(original)
-    await expect(ownerApi.revokeExecutor(vault.id)).rejects.toMatchObject({ status: 422 })
-    expect((await ownerApi.executor(vault.id)).current.id).toBe(replacement.current.id)
+    await expect(ownerApi.revokeExecutor(vault.id)).rejects.toMatchObject({ status: 409 })
   })
   it('rejects executor-beneficiary conflicts and excludes revoked candidates from a new nomination', async () => {
     const vault = (await ownerApi.vaults()).items[0]

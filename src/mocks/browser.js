@@ -6,6 +6,7 @@ import { adminHandlers } from './handlers/adminHandlers'
 import { adminWorkflowHandlers } from './handlers/adminWorkflowHandlers'
 import { adminMonitoringHandlers } from './handlers/adminMonitoringHandlers'
 import { adminPaymentHandlers } from './handlers/adminPaymentHandlers'
+import { invitationHandlers } from './handlers/invitationHandlers'
 import { paymentHandlers } from './handlers/paymentHandlers'
 
 // Executor, Legal, Admin đứng trước: ownerHandlers trong handlers.js bắt mọi */api/v1/*.
@@ -18,5 +19,6 @@ export const worker = setupWorker(
   ...adminPaymentHandlers,
   ...adminMonitoringHandlers,
   ...paymentHandlers,
+  ...invitationHandlers,
   ...handlers,
 )

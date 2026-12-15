@@ -125,9 +125,7 @@ export const canCreateCaseFromAssignment = (status) => status === 'Active'
  */
 export const DOCUMENT_TYPES = Object.freeze([
   { value: 'SupportingEvidence', label: 'Bằng chứng bổ sung' },
-  { value: 'IdentityDocument', label: 'Giấy tờ tùy thân' },
-  { value: 'LegalDocument', label: 'Văn bản pháp lý' },
-  { value: 'Other', label: 'Khác' },
+  { value: 'AdditionalInformation', label: 'Thông tin bổ sung' },
 ])
 
 const DOCUMENT_LABELS = { DeathCertificate: 'Giấy chứng tử', ...Object.fromEntries(DOCUMENT_TYPES.map((t) => [t.value, t.label])) }

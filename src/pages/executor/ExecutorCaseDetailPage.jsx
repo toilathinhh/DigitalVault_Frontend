@@ -144,7 +144,13 @@ export default function ExecutorCaseDetailPage() {
         </button>
       )}
       {canSubmitCase(c.status) && (
-        <button type="button" className="av-btn is-sm" onClick={() => open('submit')}>
+        <button
+          type="button"
+          className="av-btn is-sm"
+          onClick={() => open('submit')}
+          disabled={!(c.documents ?? []).length}
+          title={(c.documents ?? []).length ? undefined : 'Cần nộp ít nhất một chứng cứ trước khi gửi'}
+        >
           <Send size={16} aria-hidden="true" /> {c.status === 'Draft' ? 'Gửi thẩm định' : 'Gửi lại thẩm định'}
         </button>
       )}
@@ -175,6 +181,9 @@ export default function ExecutorCaseDetailPage() {
       />
       <Alert variant="success">{notice}</Alert>
       {error && <Alert>{error}</Alert>}
+      {canSubmitCase(c.status) && !(c.documents ?? []).length && (
+        <Alert variant="mock">Cần nộp ít nhất một tệp chứng cứ (không bắt buộc là giấy chứng tử) thì mới gửi thẩm định được.</Alert>
+      )}
       {returned && (
         <Alert variant={c.status === 'Rejected' ? 'error' : 'mock'}>
           <strong>{c.status === 'Rejected' ? 'Người thẩm định đã từ chối:' : 'Người thẩm định yêu cầu bổ sung:'}</strong> {latestReview.comment}

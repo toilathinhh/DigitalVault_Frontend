@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest'
 import { resetDb } from '../mocks/db'
 import { resetExecutorDb } from '../mocks/executorDb'
 import { resetPaymentDb } from '../mocks/paymentDb'
+import { resetInvitationDb } from '../mocks/invitationDb'
 import { installGoogleStub } from './googleStub'
 import { server } from '../mocks/server'
 import { webcrypto } from 'node:crypto'
@@ -18,6 +19,7 @@ beforeEach(() => {
   resetAdminWorkflowDb()
   resetExecutorDb()
   resetPaymentDb()
+  resetInvitationDb()
   installGoogleStub()
   window.sessionStorage.clear()
 })

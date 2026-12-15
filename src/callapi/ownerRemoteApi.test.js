@@ -91,6 +91,6 @@ describe('Deployed Owner contract adapter — local fixtures, no live mutations'
     await expect(setup({ assets: [{ assetId: 4, totalPercentage: 100, allocations: null }] }).api.allocations('2')).rejects.toMatchObject({ code: 'OWNER_CONTRACT_MISMATCH' })
     await expect(setup({}).api.executor('2')).rejects.toMatchObject({ code: 'OWNER_CONTRACT_MISMATCH' })
     await expect(setup({ current: null, history: null }).api.executor('2')).rejects.toMatchObject({ code: 'OWNER_CONTRACT_MISMATCH' })
-    expect(await setup({ current: null, history: [] }).api.executor('2')).toEqual({ current: null, history: [] })
+    expect(await setup({ current: null, history: [] }).api.executor('2')).toEqual({ current: null, history: [], pendingInvitation: null, latestInvitation: null })
   })
 })

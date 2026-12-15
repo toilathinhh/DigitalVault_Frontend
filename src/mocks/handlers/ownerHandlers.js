@@ -3,6 +3,7 @@ import { db, DEMO_OTP } from '../db'
 import { userFromRequest } from '../helpers'
 import { ownerDb, nextOwnerId } from '../ownerDb'
 import { ownerWireDto } from '../ownerDtos'
+import { invitationSummary } from '../invitationDb'
 import { canEditVault, CATEGORY_LABELS, parsePercentage, validateDocument, validateLifeSettings } from '../../utils/owner/rules'
 import { secretError } from '../../utils/owner/secret'
 
@@ -148,7 +149,7 @@ export const ownerHandlers = [http.all('*/api/v1/*', async ({ request }) => {
     }
     if (parts[0] === 'owner' && parts[1] === 'handover-cases' && parts[3] === 'halt' && method === 'POST') {
       const record = store.cases.find(c => c.id === parts[2] && c.ownerId === user.id) || fail(404, 'Không tìm thấy hồ sơ.')
-      if (!['Pending_Executor', 'Draft', 'Pending_Legal', 'Additional_Info'].includes(record.status)) fail(409, 'Trạng thái hồ sơ không cho phép dừng.')
+      if (!['Pending_Executor', 'Draft', 'Pending_Legal', 'Additional_Info', 'Approved'].includes(record.status)) fail(409, 'Trạng thái hồ sơ không cho phép dừng.')
       if (!input.reason?.trim() || input.reason.length > 1000) fail(400, 'Nhập lý do tối đa 1000 ký tự.')
       const challenge = store.haltChallenges?.[user.id]
       if (!challenge || Date.parse(challenge.expiresAt) <= Date.now() || input.otpCode !== DEMO_OTP) fail(400, 'OTP không hợp lệ hoặc đã hết hạn.', 'INVALID_OTP')
@@ -243,10 +244,10 @@ export const ownerHandlers = [http.all('*/api/v1/*', async ({ request }) => {
       fail(404, 'Không có thao tác kích hoạt kho trong API hiện tại.', 'NOT_FOUND')
     }
     if (parts[2] === 'executor') {
-      if (method === 'GET') return json(store.executors[vault.id] || { current: null, history: [] })
+      if (method === 'GET') return json({ ...(store.executors[vault.id] || { current: null, history: [] }), ...invitationSummary(vault.id) })
       editable(vault)
       if (method === 'PUT') { const candidate = eligible(vault).find(u => String(u.userId) === String(input.executorUserId)); if (!candidate) fail(422, 'Ứng viên không còn đủ điều kiện.'); if (store.executors[vault.id]?.current?.userId === candidate.userId) fail(409, 'Ứng viên đã được chỉ định.'); return json(assign(vault, candidate, 'OwnerNominated')) }
-      if (method === 'DELETE') { const current = store.executors[vault.id]?.current; if (!current) fail(409, 'Chưa có assignment để thu hồi.'); const replacement = eligible(vault).find(u => u.userId !== current.userId); if (vault.status === 'Active' && !replacement) fail(422, 'Không có Executor thay thế.', 'NO_ELIGIBLE_EXECUTOR'); store.executors[vault.id].history.push({ ...current, status: 'Revoked' }); store.executors[vault.id].current = null; if (vault.status === 'Active') assign(vault, replacement, 'SystemRandom'); return json(store.executors[vault.id]) }
+      if (method === 'DELETE') { const current = store.executors[vault.id]?.current; if (!current) fail(409, 'Chưa có assignment để thu hồi.'); store.executors[vault.id].history.push({ ...current, status: 'Revoked' }); store.executors[vault.id].current = null; audit(user, 'Thu hồi người thi hành'); return json(store.executors[vault.id]) }
     }
     if (parts[2] === 'allocations') {
       const activeList = store.allocations.filter(a => a.vaultId === vault.id && a.status === 'Active')

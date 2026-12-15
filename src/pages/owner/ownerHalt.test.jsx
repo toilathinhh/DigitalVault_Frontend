@@ -18,7 +18,7 @@ beforeEach(async () => {
 it('requests an OTP, rejects a wrong code, then halts and refreshes server state', async () => {
   const user = userEvent.setup()
   renderApp('/owner/handovers/' + caseId)
-  await user.click(await screen.findByRole('button', { name: 'Dừng hồ sơ', exact: true }))
+  await user.click(await screen.findByRole('button', { name: 'Dừng bàn giao', exact: true }))
   const dialog = await screen.findByRole('dialog')
   await user.type(within(dialog).getByLabelText('Lý do dừng'), 'Xác nhận kết nối')
   await user.click(within(dialog).getByRole('button', { name: 'Yêu cầu OTP' }))
@@ -34,10 +34,10 @@ it('requests an OTP, rejects a wrong code, then halts and refreshes server state
   expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toContain('Xác nhận kết nối')
 })
 
-it.each(['Approved', 'In_Progress', 'Completed', 'FutureState'])('does not allow halt for %s', async status => {
+it.each(['In_Progress', 'Completed', 'FutureState'])('does not allow halt for %s', async status => {
   ownerDb().cases[0].status = status
   renderApp('/owner/handovers/' + caseId)
-  expect(await screen.findByRole('button', { name: 'Dừng hồ sơ', exact: true })).toBeDisabled()
+  expect(await screen.findByRole('button', { name: 'Dừng bàn giao', exact: true })).toBeDisabled()
 })
 
 it('cancels a pending OTP request and discards a stale response', async () => {
@@ -45,7 +45,7 @@ it('cancels a pending OTP request and discards a stale response', async () => {
   const spy = vi.spyOn(ownerApi, 'requestHaltOtp').mockImplementation(options => { signal = options.signal; return new Promise(resolve => { release = resolve }) })
   try {
     const user = userEvent.setup(); renderApp('/owner/handovers/' + caseId)
-    await user.click(await screen.findByRole('button', { name: 'Dừng hồ sơ', exact: true }))
+    await user.click(await screen.findByRole('button', { name: 'Dừng bàn giao', exact: true }))
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: 'Yêu cầu OTP', exact: true }))
     await user.click(within(dialog).getByRole('button', { name: 'Hủy', exact: true }))
@@ -60,7 +60,7 @@ it.each([403, 404, 429, 0])('keeps halt unsuccessful on HTTP/network %s', async 
   const halt = vi.spyOn(ownerApi, 'haltCase').mockRejectedValue(Object.assign(new Error('Halt rejected'), { status }))
   try {
     const user = userEvent.setup(); renderApp('/owner/handovers/' + caseId)
-    await user.click(await screen.findByRole('button', { name: 'Dừng hồ sơ', exact: true }))
+    await user.click(await screen.findByRole('button', { name: 'Dừng bàn giao', exact: true }))
     const dialog = await screen.findByRole('dialog')
     await user.type(within(dialog).getByLabelText('Lý do dừng'), 'Synthetic reason')
     await user.click(within(dialog).getByRole('button', { name: 'Yêu cầu OTP', exact: true }))

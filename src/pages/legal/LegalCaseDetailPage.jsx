@@ -155,7 +155,13 @@ export default function LegalCaseDetailPage() {
 
   const actions = c.canDecide ? (
     <div className="ex-action-bar">
-      <button type="button" className="av-btn is-sm" onClick={() => open('approve')}>
+      <button
+        type="button"
+        className="av-btn is-sm"
+        onClick={() => open('approve')}
+        disabled={!(c.documents ?? []).length}
+        title={(c.documents ?? []).length ? undefined : 'Hồ sơ chưa có chứng cứ nên chưa duyệt được'}
+      >
         <CheckCircle2 size={16} aria-hidden="true" /> Duyệt
       </button>
       <button type="button" className="av-ghost-btn is-sm" onClick={() => open('requestInfo')}>

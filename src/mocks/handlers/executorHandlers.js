@@ -224,7 +224,7 @@ export const executorHandlers = [
     const { file, documentType } = await readUpload(request)
     const errors = {}
     if (!file || typeof file === 'string' || !file.size) errors.File = ["'File' must not be empty."]
-    if (!String(documentType || '').trim()) errors.DocumentType = ["'Document Type' must not be empty."]
+    if (!['SupportingEvidence', 'AdditionalInformation'].includes(documentType)) errors.DocumentType = ['DocumentType must be SupportingEvidence or AdditionalInformation.']
     if (Object.keys(errors).length) return validation(errors)
     const doc = addDocument(c, user, file, documentType)
     persistExecutorDb()
@@ -257,6 +257,7 @@ export const executorHandlers = [
     const { c, err: e2 } = findOwnCase(user, params.id)
     if (e2) return e2
     if (!EVIDENCE_STATUSES.includes(c.status)) return wrongState('Only a draft or returned case can be submitted.')
+    if (!c.documents.length) return HttpResponse.json({ status: 422, title: 'Evidence required', code: 'EVIDENCE_REQUIRED' }, { status: 422 })
     const now = new Date().toISOString()
     c.reviews.push({
       verificationId: 700 + c.reviews.length + c.caseId, round: c.reviews.length + 1, status: 'Pending', assignmentMethod: 'Auto',
