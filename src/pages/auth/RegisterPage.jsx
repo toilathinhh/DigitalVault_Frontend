@@ -5,6 +5,7 @@ import GoogleButton from '../../components/auth/GoogleButton'
 import RegisterForm from '../../components/auth/RegisterForm'
 import LoadingScreen from '../../components/common/LoadingScreen'
 import { useAuth } from '../../hooks/useAuth'
+import { readPendingInvitation } from '../../utils/invitation'
 import { homePathFor } from '../../utils/roleRoutes'
 import { getPortalPreference } from '../../utils/tokenStorage'
 
@@ -22,7 +23,9 @@ export default function RegisterPage() {
 
   if (status === 'checking') return <LoadingScreen />
   if (status === 'authenticated') {
-    return <Navigate to={homePathFor(user.roles, { preferredRole: getPortalPreference() })} replace />
+    // Đang có lời mời chờ trả lời (vd đăng ký bằng Google xong là vào luôn) → về trang lời mời, giống LoginPage.
+    const from = readPendingInvitation() ? '/invitations' : undefined
+    return <Navigate to={homePathFor(user.roles, { from, preferredRole: getPortalPreference() })} replace />
   }
 
   return (
