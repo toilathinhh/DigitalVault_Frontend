@@ -51,13 +51,13 @@ describe('Owner MSW emits the same wire DTOs used by the real adapter', () => {
   it('uses the canonical executor envelope and assignment DTO on list, nominate and revoke', async () => {
     const vault = (await raw('get', '/vaults')).items[0]
     const before = await raw('get', `/vaults/${vault.id}/executor`)
-    expect(keys(before)).toEqual(['current', 'history', 'vaultId', 'vaultName'])
+    expect(keys(before)).toEqual(['current', 'history', 'latestInvitation', 'pendingInvitation', 'vaultId', 'vaultName'])
     const assignment = await raw('put', `/vaults/${vault.id}/executor`, { executorUserId: 2 })
     expect(assignment).toMatchObject({ vaultId: vault.id, executorId: 2, assignmentMethod: 'OwnerNominated', status: 'Pending' })
     expect(Number.isInteger(assignment.assignmentId)).toBe(true)
     expect(assignment).not.toHaveProperty('current')
     const after = await raw('delete', `/vaults/${vault.id}/executor`)
-    expect(keys(after)).toEqual(['current', 'history', 'vaultId', 'vaultName'])
+    expect(keys(after)).toEqual(['current', 'history', 'latestInvitation', 'pendingInvitation', 'vaultId', 'vaultName'])
     expect(after.history[0].executorId).toBe(2)
   })
 
@@ -81,13 +81,13 @@ describe('Owner MSW emits the same wire DTOs used by the real adapter', () => {
     expect(saved).not.toHaveProperty('protection')
     expect(await raw('get', documents)).toEqual([saved])
   })
-  it('returns only eligible candidate DTO fields and attributes automatic replacement to the system', async () => {
+  it('returns only eligible candidate DTO fields and never auto-replaces a revoked executor', async () => {
     const vault = await raw('post', '/vaults', { name: 'Synthetic executor contract' })
     const candidates = await raw('get', '/owner/executors/eligible', undefined, { params: { VaultId: vault.id } })
     expect(candidates.items.every(row => keys(row).join(',') === 'fullName,userId')).toBe(true)
     await raw('put', `/vaults/${vault.id}/executor`, { executorUserId: 2 })
     const replacement = await raw('delete', `/vaults/${vault.id}/executor`)
-    expect(replacement.current).toMatchObject({ status: 'Pending', assignmentMethod: 'SystemRandom', assignedByUserId: null })
+    expect(replacement.current).toBeNull()
   })
 
   it('uses case/timeline DTOs and removes invented proof-of-life fields', async () => {

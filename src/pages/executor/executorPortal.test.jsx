@@ -203,18 +203,21 @@ describe('Cổng Người thi hành – chi tiết hồ sơ', () => {
     expect(screen.getAllByText('Chờ thẩm định').length).toBeGreaterThan(0)
   })
 
-  it('executorDetail_SubmitWithoutDeathCertificate_NoWarningAndSucceeds', async () => {
+  it('executorDetail_SubmitNeedsEvidenceButNotDeathCertificate', async () => {
     const user = userEvent.setup()
     await loginAsExecutor(user)
     await user.click(within(await screen.findByRole('table', { name: 'Hồ sơ cần xử lý' })).getByText('HS-2026-002'))
     await screen.findByRole('heading', { name: 'Hồ sơ HS-2026-002' })
-    // Giấy chứng tử không bắt buộc: không cảnh báo ở khu giấy tờ và không chặn gửi thẩm định.
-    expect(screen.getByLabelText('Giấy chứng tử (không bắt buộc)')).toBeInTheDocument()
-    expect(screen.queryByText(/chưa có giấy chứng tử/)).not.toBeInTheDocument()
+    // Chưa có tệp nào → chưa gửi được. Giấy chứng tử không bắt buộc: một chứng cứ bất kỳ là đủ.
+    expect(screen.getByRole('button', { name: /Gửi thẩm định/ })).toBeDisabled()
+    expect(screen.getByText(/ít nhất một tệp chứng cứ/)).toBeInTheDocument()
+    await user.upload(screen.getByLabelText('Giấy tờ khác'), new File(['%PDF-1.4'], 'chung-cu.pdf', { type: 'application/pdf' }))
+    await user.click(screen.getByRole('button', { name: 'Nộp giấy tờ' }))
+    expect(await screen.findByText('Đã nộp "chung-cu.pdf".')).toBeInTheDocument()
 
+    await waitFor(() => expect(screen.getByRole('button', { name: /Gửi thẩm định/ })).toBeEnabled())
     await user.click(screen.getByRole('button', { name: /Gửi thẩm định/ }))
     const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).queryByText(/chưa có giấy chứng tử/)).not.toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: 'Gửi thẩm định' }))
     expect(await screen.findByText('Đã gửi hồ sơ cho người thẩm định.')).toBeInTheDocument()
   })

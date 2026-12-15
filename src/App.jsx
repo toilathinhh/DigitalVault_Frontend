@@ -1,3 +1,4 @@
+import InvitationsPage from './pages/common/InvitationsPage'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import PortalLayout from './components/layout/PortalLayout'
 import ProtectedRoute from './components/routing/ProtectedRoute'
@@ -97,6 +98,8 @@ export default function App() {
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      {/* Trang nhận lời mời (link trong email, đã gửi BE) và mục "Lời mời". Không bọc ProtectedRoute: người chưa đăng nhập cũng xem được. */}
+      <Route path="/invitations" element={<InvitationsPage />} />
       {/* Return URL của VNPay (đăng ký với BE): hiện kết quả sau thanh toán. */}
       <Route path="/payment/vnpay-return" element={<ProtectedRoute role="Owner"><VnPayReturnPage /></ProtectedRoute>} />
       {USE_MOCK && <Route path="/payment/mock-vnpay" element={<ProtectedRoute role="Owner"><MockVnPayPage /></ProtectedRoute>} />}

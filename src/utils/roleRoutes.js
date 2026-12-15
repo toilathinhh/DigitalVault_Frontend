@@ -52,6 +52,8 @@ export function roleForPath(pathname) {
 export function homePathFor(roles, { preferredRole, from } = {}) {
   const sorted = sortRoles(roles)
   if (sorted.length === 0) return '/'
+  // Trang lời mời dùng chung mọi vai trò.
+  if (from === '/invitations') return from
   if (from) {
     const fromRole = roleForPath(from)
     if (fromRole && sorted.includes(fromRole)) return from

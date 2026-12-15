@@ -128,7 +128,7 @@ export function createDeployedOwnerApi(request) {
     allocateVault: async (v, input) => ({ items: (await write('post', `${vaultPath(v)}/beneficiary-allocations`, percentInput(input))).map(row => allocation(row.allocation, v, row.assetId)) }),
     updateAllocation: async (v, a, input) => write('put', `${vaultPath(v)}/allocations/${id(a)}`, percentInput(input, true)),
     revokeAllocation: (v, a) => write('delete', `${vaultPath(v)}/allocations/${id(a)}`),
-    executor: async (v, signal) => { const result = await get(`${vaultPath(v)}/executor`, undefined, signal); if (!Object.hasOwn(result, 'current') || result.current === undefined || !Array.isArray(result.history)) throw mismatch(); return { current: assignment(result.current), history: result.history.map(assignment) } },
+    executor: async (v, signal) => { const result = await get(`${vaultPath(v)}/executor`, undefined, signal); if (!Object.hasOwn(result, 'current') || result.current === undefined || !Array.isArray(result.history)) throw mismatch(); return { current: assignment(result.current), history: result.history.map(assignment), pendingInvitation: result.pendingInvitation ?? null, latestInvitation: result.latestInvitation ?? null } },
     candidates: async (v, params = {}, signal) => get('/owner/executors/eligible', { VaultId: id(v), Search: params.search || undefined, ...paging(params) }, signal).then(result => page(result, row => ({ userId: id(row.userId), fullName: row.fullName }))),
     nominate: (v, userId) => write('put', `${vaultPath(v)}/executor`, { executorUserId: Number(id(userId)) }),
     revokeExecutor: v => write('delete', `${vaultPath(v)}/executor`),

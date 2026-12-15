@@ -32,6 +32,17 @@ const BY_CODE = {
   FORBIDDEN: 'Bạn không có quyền thực hiện thao tác này.',
   NOT_FOUND: 'Không tìm thấy dữ liệu yêu cầu. Có thể đã bị xóa hoặc không còn thuộc quyền của bạn.',
   PAYLOAD_TOO_LARGE: 'Tệp tải lên quá lớn. Vui lòng chọn tệp nhỏ hơn.',
+  EVIDENCE_REQUIRED: 'Hồ sơ cần ít nhất một tệp chứng cứ.',
+  // Lời mời người thi hành.
+  EXECUTOR_ALREADY_ASSIGNED: 'Kho đã có người thi hành, hoặc đang chờ người được chọn trả lời. Hãy gỡ trước khi mời người khác.',
+  INVITATION_COOLDOWN: 'Bạn vừa gửi lời mời tới email này. Vui lòng chờ 60 giây rồi gửi lại.',
+  INVITATION_EXPIRED: 'Lời mời đã hết hạn.',
+  INVITATION_INVALID_STATE: 'Lời mời đã được trả lời hoặc đã bị thu hồi.',
+  INVITATION_DAILY_LIMIT: 'Bạn đã gửi đủ 20 lời mời trong 24 giờ. Vui lòng thử lại sau.',
+  CANNOT_INVITE_SELF: 'Bạn không thể mời chính mình.',
+  EXECUTOR_NOT_ELIGIBLE: 'Người này không thể làm người thi hành của kho (đang là người thụ hưởng, quản trị hoặc thẩm định).',
+  VAULT_INVALID_STATE: 'Kho đang ở trạng thái không cho phép thao tác này.',
+  VAULT_CLOSED: 'Kho đã đóng.',
   // Gói dịch vụ & thanh toán VNPay.
   PLAN_NOT_PURCHASABLE: 'Gói này không thanh toán được (ví dụ gói miễn phí hoặc đã ngừng bán).',
   INVALID_PAYMENT_SIGNATURE: 'Không xác minh được kết quả thanh toán (chữ ký không hợp lệ). Nếu đã bị trừ tiền, vui lòng liên hệ hỗ trợ kèm mã giao dịch.',

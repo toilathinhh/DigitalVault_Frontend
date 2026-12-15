@@ -6,6 +6,7 @@ import { adminHandlers } from './handlers/adminHandlers'
 import { adminWorkflowHandlers } from './handlers/adminWorkflowHandlers'
 import { adminMonitoringHandlers } from './handlers/adminMonitoringHandlers'
 import { adminPaymentHandlers } from './handlers/adminPaymentHandlers'
+import { invitationHandlers } from './handlers/invitationHandlers'
 import { paymentHandlers } from './handlers/paymentHandlers'
 
 // Dùng cho Vitest.
@@ -20,5 +21,6 @@ export const server = setupServer(
   ...adminPaymentHandlers,
   ...adminMonitoringHandlers,
   ...paymentHandlers,
+  ...invitationHandlers,
   ...handlers,
 )

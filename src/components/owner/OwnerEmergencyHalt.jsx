@@ -5,7 +5,7 @@ import { dateLabel } from '../../utils/owner/rules'
 import OwnerDialog from './OwnerDialog'
 
 // Mirrors OwnerHalt transitions for presentation; Backend rechecks state and ownership.
-const canHaltCase = status => ['Pending_Executor', 'Draft', 'Pending_Legal', 'Additional_Info'].includes(status)
+const canHaltCase = status => ['Pending_Executor', 'Draft', 'Pending_Legal', 'Additional_Info', 'Approved'].includes(status)
 
 function HaltForm({ caseId, onClose, onSuccess, onConflict }) {
   const [reason, setReason] = useState(''), [otp, setOtp] = useState('')
@@ -53,7 +53,7 @@ function HaltForm({ caseId, onClose, onSuccess, onConflict }) {
 
 export default function OwnerEmergencyHalt({ record, onRefresh }) {
   const [open, setOpen] = useState(false), [result, setResult] = useState(null)
-  return <><button className="own-btn danger" disabled={!canHaltCase(record?.status)} onClick={() => setOpen(true)}>Dừng hồ sơ</button>
+  return <><button className="own-btn danger" disabled={!canHaltCase(record?.status)} onClick={() => setOpen(true)}>Dừng bàn giao</button>
     {result && <p role="status" className="own-success">Đã dừng hồ sơ {result.caseNumber || result.caseId} · {dateLabel(result.haltedAt)}.</p>}
     {!canHaltCase(record?.status) && <div className="own-note">Trạng thái hồ sơ hiện tại chưa cho phép Owner yêu cầu dừng.</div>}
     {open && record && canHaltCase(record.status) && <HaltForm key={record.id} caseId={record.id} onClose={() => setOpen(false)} onConflict={onRefresh} onSuccess={async response => { setResult(response); setOpen(false); onRefresh(); await ownerApi.life().catch(() => {}) }} />}

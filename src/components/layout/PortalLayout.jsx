@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { LogOut, Menu, Settings, X } from 'lucide-react'
+import { LogOut, MailOpen, Menu, Settings, X } from 'lucide-react'
 import { getUnreadCount, NOTIFICATION_UPDATED_EVENT } from '../../callapi/notificationApi'
 import { PORTALS } from '../../config/portals'
 import { useAuth } from '../../hooks/useAuth'
@@ -116,6 +116,12 @@ export default function PortalLayout({ role, ownerTheme = false }) {
               })}
             </div>
           ))}
+          {role !== 'Admin' && role !== 'LegalVerifier' && (
+            <NavLink to="/invitations" className="av-nav-item">
+              <MailOpen size={20} aria-hidden="true" />
+              <span>Lời mời</span>
+            </NavLink>
+          )}
         </nav>
         <div className="av-seasonal-portal"><SeasonalToggle /></div>
         <div className="av-user-box">

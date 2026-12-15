@@ -104,6 +104,12 @@ export function AuthProvider({ children }) {
     [completeLogin],
   )
 
+  /** Nạp lại hồ sơ (GET /me) khi vai trò vừa đổi, ví dụ sau khi đồng ý lời mời làm người thi hành. */
+  const refreshUser = useCallback(async () => {
+    const me = await authApi.getMe()
+    setUser((current) => (current ? toUser(me, current.roles) : current))
+  }, [])
+
   /**
    * Xóa phiên phía FE ngay rồi báo BE thu hồi token ở nền.
    * ProtectedRoute thấy endReason = 'logout' sẽ về trang chủ mà không ghi nhớ trang cũ.
@@ -125,10 +131,10 @@ export function AuthProvider({ children }) {
   const value = useMemo(
     () => ({
       user, status, endReason, isAuthenticated: status === 'authenticated', login, loginWithGoogle, verifyTwoFactor, logout,
-      replaceSession: completeLogin,
+      replaceSession: completeLogin, refreshUser,
       updateProfile: profile => setUser(current => current ? { ...current, fullName: profile.fullName } : current),
     }),
-    [user, status, endReason, login, loginWithGoogle, verifyTwoFactor, logout, completeLogin],
+    [user, status, endReason, login, loginWithGoogle, verifyTwoFactor, logout, completeLogin, refreshUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
