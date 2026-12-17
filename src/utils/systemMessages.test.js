@@ -16,6 +16,16 @@ it('does not translate unknown messages or user content based on type alone', ()
   expect(notificationPresentation(input)).toMatchObject({ title: input.title, message: input.message, untranslated: true })
 })
 
+it.each([
+  ['Executor invitation declined', "Nguyễn An declined your invitation to be the executor of the vault 'Family's Vault'. You can invite or choose another executor.", 'Người thi hành đã từ chối lời mời', "Nguyễn An đã từ chối lời mời làm người thi hành cho kho 'Family's Vault'. Bạn có thể mời hoặc chọn người thi hành khác."],
+  ['Vault has no executor', "You revoked the executor of vault 'Kho A'. The vault has no executor now: invite a person by email or choose another executor. If you do nothing, an executor is only picked automatically once a handover case is opened.", 'Kho chưa có người thi hành', "Bạn đã thu hồi chỉ định người thi hành cho kho 'Kho A'. Kho hiện chưa có người thi hành. Bạn có thể mời qua email hoặc chọn người khác. Nếu bạn không thao tác, hệ thống chỉ tự động chọn khi hồ sơ bàn giao được mở."],
+  ['Inheritance access granted', "Inheritance access has been granted for vault 'Kho A' (case HS-019). Please complete step-up verification to access your allocated assets.", 'Đã cấp quyền tiếp nhận di sản', "Đã cấp quyền tiếp nhận di sản cho kho 'Kho A' (hồ sơ HS-019). Vui lòng hoàn tất xác thực bổ sung để truy cập tài sản được phân bổ."],
+])('translates the Backend title and full template for %s', (title, message, translatedTitle, translatedMessage) => {
+  expect(notificationPresentation({ title, message })).toEqual({
+    title: translatedTitle, message: translatedMessage, untranslated: false,
+  })
+})
+
 it('translates legal review wrappers while keeping the comment and vault name untouched', () => {
   const result = notificationPresentation({ type: 'LegalAdditionalInfoRequested', title: 'Additional information requested', message: "Legal review requested additional information for handover case DV-1 (vault 'Kho nhà'): Keep signed copy" })
   expect(result.message).toBe("Cần bổ sung thông tin xác minh pháp lý cho hồ sơ DV-1 (kho 'Kho nhà'): Keep signed copy")

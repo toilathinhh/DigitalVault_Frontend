@@ -10,7 +10,25 @@ export const ASSET_FIELDS = {
   Document: [f('documentReference', 'Mã tham chiếu', 'Số hoặc mã để nhận diện hồ sơ.'), f('issuer', 'Đơn vị cấp', 'Tổ chức phát hành tài liệu.'), f('accessInstructions', 'Hướng dẫn truy cập', 'Đính kèm tệp tại mục Tài liệu sau khi lưu hồ sơ.')],
   Other: [f('identifier', 'Định danh', 'Thông tin nhận diện tài sản.'), f('accessInstructions', 'Hướng dẫn truy cập', 'Chỉ dẫn phù hợp với loại tài sản này.')],
 }
-export const assetFieldLabel = (category, key) => ASSET_FIELDS[category]?.find(field => field.key === key)?.label || key
+export const assetFieldLabel = (category, key) => key === 'confidentialContent' ? 'Nội dung mật giả lập' : ASSET_FIELDS[category]?.find(field => field.key === key)?.label || key
+
+export function validateAssetMetadata({ name, provider, maskedIdentifier, handoverInstructions }, { requireInstructions = true } = {}) {
+  const errors = {}
+  if (typeof name !== 'string' || !name.trim() || name.trim().length > 100) {
+    errors.name = 'Tên tài sản bắt buộc, từ 1 đến 100 ký tự.'
+  }
+  if (provider != null && (typeof provider !== 'string' || provider.length > 100)) {
+    errors.provider = 'Nhà cung cấp tối đa 100 ký tự.'
+  }
+  if (maskedIdentifier && (typeof maskedIdentifier !== 'string' || !/[•*…]/.test(maskedIdentifier))) {
+    errors.maskedIdentifier = 'Chỉ nhập định danh đã che bớt, ví dụ •••• 1234.'
+  }
+  if (requireInstructions && (typeof handoverInstructions !== 'string' || !handoverInstructions.trim() || handoverInstructions.length > 2000)) {
+    errors.handoverInstructions = 'Hướng dẫn bàn giao bắt buộc, tối đa 2.000 ký tự.'
+  }
+  return errors
+}
+
 export function validateAssetFields(category, fields) {
   for (const row of fields) {
     if (!row.value) continue

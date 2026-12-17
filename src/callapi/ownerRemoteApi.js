@@ -1,4 +1,4 @@
-import { parsePercentage, validateLifeSettings } from '../utils/owner/rules'
+import { CATEGORY_LABELS, parsePercentage, validateLifeSettings } from '../utils/owner/rules'
 import { auditActionLabel, auditTarget } from '../utils/auditLabels'
 import { secretError } from '../utils/owner/secret'
 
@@ -113,9 +113,15 @@ export function createDeployedOwnerApi(request) {
       const { Page, PageSize } = paging(params)
       return { items: matches.slice((Page - 1) * PageSize, Page * PageSize), totalCount: matches.length, page: Page, pageSize: PageSize }
     },
+    // The catalog is the CreateAssetRequest.category enum in Swagger.
+    assetTypes: () => Object.entries(CATEGORY_LABELS).map(([id, name]) => ({ id, name, active: true })),
     assetOptions: (v, signal) => collect(assetPath(v), asset, signal),
     asset: (v, a, signal) => get(assetPath(v, a), undefined, signal).then(asset),
-    createAsset: async (v, input) => asset(await write('post', assetPath(v), metadata(input, true))),
+    createAsset: async (v, input, options = {}) => {
+      if (options.files?.length) throw invalid('Tạo tài sản trước, sau đó tải tài liệu ở mục Tài liệu pháp lý.')
+      const body = metadata(input, true)
+      return asset(await (options.signal ? request('post', assetPath(v), body, { signal: options.signal }) : write('post', assetPath(v), body)))
+    },
     updateAsset: async (v, a, input) => asset(await write('put', assetPath(v, a), metadata(input, true, true))),
     removeAsset: (v, a) => write('delete', assetPath(v, a)),
     saveAssetInstructions: async (v, a, input) => asset(await write('put', `${assetPath(v, a)}/handover-instructions`, instructions(input))),
@@ -138,7 +144,7 @@ export function createDeployedOwnerApi(request) {
       return request('post', `/owner/handover-cases/${id(c)}/halt`, { reason: input.reason.trim(), otpCode: input.otpCode }, options)
     },
     life: signal => get('/owner/proof-of-life', undefined, signal),
-    saveLife: async input => { const error = validateLifeSettings(input.intervalDays, input.graceDays); if (error) throw invalid(error); return write('put', '/owner/proof-of-life/settings', { intervalDays: input.intervalDays, graceDays: input.graceDays }) },
+    saveLife: async input => { const error = validateLifeSettings(input.intervalDays, input.graceDays, false); if (error) throw invalid(error); return write('put', '/owner/proof-of-life/settings', { intervalDays: input.intervalDays, graceDays: input.graceDays }) },
     confirmLife: () => write('post', '/owner/proof-of-life/confirm'),
     documents: async (v, a, signal) => ({ items: (await get(`${assetPath(v, a)}/documents`, undefined, signal)).map(document) }),
     upload: async (v, a, file, documentType, options = {}) => { const body = new FormData(); body.append('File', file); body.append('DocumentType', documentType); return document(await request('post', `${assetPath(v, a)}/documents`, body, options)) },

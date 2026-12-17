@@ -1,6 +1,7 @@
 import { translateApiError } from '../../utils/apiErrors'
 import { useState } from 'react'
 import { ownerAccountApi as api } from '../../callapi/ownerAccountApi'
+import { ownerApi } from '../../services/owner'
 import { useAuth } from '../../hooks/useAuth'
 import { dateLabel } from '../../utils/owner/rules'
 import OwnerDialog from './OwnerDialog'
@@ -27,7 +28,7 @@ function AccountForm({ action, profile, onClose, onSave, session }) {
   return <OwnerDialog title={{ profile: 'Cập nhật thông tin tài khoản', password: profile.hasPassword ? 'Đổi mật khẩu' : 'Thiết lập mật khẩu', twoFactor: 'Quản lý xác thực hai bước', revoke: 'Thu hồi phiên đăng nhập?' }[action]} confirmLabel="Lưu thay đổi" onClose={onClose} onConfirm={async () => {
     if (busy) return false
     let result
-    if (action === 'profile') { result = await api.updateProfile({ fullName, phone }); updateProfile(result) }
+    if (action === 'profile') { result = await ownerApi.updateProfile({ fullName, phone }); updateProfile(result) }
     if (action === 'password') {
       result = profile.hasPassword ? await api.changePassword({ currentPassword: password, newPassword }) : await api.setPassword({ code, newPassword })
       await replaceSession(result)

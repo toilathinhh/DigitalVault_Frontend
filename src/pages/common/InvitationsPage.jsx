@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { MailOpen } from 'lucide-react'
 import * as invitationApi from '../../callapi/invitationApi'
 import Alert from '../../components/common/Alert'
@@ -33,8 +33,8 @@ function InvitationCard({ invitation, busy, onAccept, onDecline }) {
 }
 
 /**
- * /invitations — (1) mở từ link trong email (?token=…) và (2) mục "Lời mời" của người đã đăng nhập.
- * Chưa đăng nhập thì nhớ token để đăng nhập / đăng ký xong quay lại đây.
+ * /invitations?token=… — chỉ để mở lời mời từ link trong email. Chưa đăng nhập thì nhớ token để đăng nhập / đăng ký xong quay lại đây.
+ * Xem lời mời đã nhận trong app: trang Người thi hành của Chủ sở hữu, mục "Đã nhận".
  */
 export default function InvitationsPage() {
   const { status: authStatus, user, logout, refreshUser } = useAuth()
@@ -42,12 +42,10 @@ export default function InvitationsPage() {
   const [token] = useState(() => params.get('token') || readPendingInvitation())
   const [linked, setLinked] = useState(null) // lời mời tra theo token
   const [linkError, setLinkError] = useState('')
-  const [list, setList] = useState(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState(null) // { text, executor }
   const [wrongAccount, setWrongAccount] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [reloadTick, setReloadTick] = useState(0)
   const signedIn = authStatus === 'authenticated'
 
   useEffect(() => {
@@ -70,24 +68,6 @@ export default function InvitationsPage() {
     }
   }, [token])
 
-  useEffect(() => {
-    if (!signedIn) return undefined
-    let cancelled = false
-    invitationApi.listMyInvitations()
-      .then((res) => {
-        if (!cancelled) setList(Array.isArray(res) ? res : [])
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setError(translateApiError(err))
-          setList([])
-        }
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [signedIn, reloadTick])
-
   const respond = async (invitation, accept) => {
     setBusy(true)
     setError('')
@@ -104,7 +84,6 @@ export default function InvitationsPage() {
       }
       clearPendingInvitation()
       setLinked((current) => (current?.id === invitation.id ? { ...current, status: accept ? 'Accepted' : 'Declined' } : current))
-      setReloadTick((t) => t + 1)
     } catch (err) {
       // BE trả 404 khi đăng nhập sai email so với lời mời.
       if (err.status === 404 && linked?.id === invitation.id) setWrongAccount(true)
@@ -116,7 +95,11 @@ export default function InvitationsPage() {
 
   if (authStatus === 'checking') return <LoadingScreen />
 
-  const others = (list ?? []).filter((i) => i.id !== linked?.id)
+  // Không mở từ link email → không có gì để hiện ở đây.
+  if (!token) {
+    if (!signedIn) return <Navigate to="/login" replace />
+    return <Navigate to={user.roles.includes('Owner') ? '/owner/executor?tab=received' : homePathFor(user.roles)} replace />
+  }
 
   return (
     <main className="ex-page container py-4" style={{ maxWidth: 760 }}>
@@ -160,14 +143,6 @@ export default function InvitationsPage() {
           )}
         </>
       )}
-
-      {signedIn && (list === null ? <p className="av-muted">Đang tải lời mời...</p> : (
-        <>
-          {others.map((i) => <InvitationCard key={i.id} invitation={i} busy={busy} onAccept={(x) => respond(x, true)} onDecline={(x) => respond(x, false)} />)}
-          {!linked && others.length === 0 && <p className="av-muted">Bạn không có lời mời nào đang chờ.</p>}
-        </>
-      ))}
-      {!signedIn && !token && <p><Link className="av-btn is-sm" to="/login" state={{ from: '/invitations' }}>Đăng nhập để xem lời mời</Link></p>}
     </main>
   )
 }

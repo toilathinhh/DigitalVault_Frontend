@@ -14,7 +14,7 @@ describe('Owner rules', () => {
   })
   it('rejects invalid files before upload without claiming content verification', () => {
     expect(validateDocument({ name: 'test.exe', size: 10 })).toMatch(/định dạng/)
-    expect(validateDocument({ name: 'test.pdf', size: 10485761 })).toMatch(/10 MB/)
-    expect(validateDocument({ name: 'test.txt', size: 12 })).toBe('')
+    expect(validateDocument({ name: 'test.pdf', type: 'application/pdf', size: 5242881 })).toMatch(/5 MB/)
+    expect(validateDocument({ name: 'test.txt', type: 'text/plain', size: 12 })).toMatch(/định dạng/); expect(validateDocument({ name: 'test.pdf', type: 'application/pdf', size: 12 })).toBe('')
   })
 })

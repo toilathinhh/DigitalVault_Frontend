@@ -57,6 +57,7 @@ export function validateConfirmPassword(password, confirm) {
 export function validateFullName(value) {
   const v = (value ?? '').trim()
   if (!v) return 'Vui lòng nhập họ tên.'
+  if (v.length < 2) return 'Họ tên phải có ít nhất 2 ký tự.'
   if (v.length > LIMITS.fullName) return `Họ tên tối đa ${LIMITS.fullName} ký tự.`
   return ''
 }
