@@ -72,7 +72,7 @@ const BY_CODE = {
   BENEFICIARY_NOT_ELIGIBLE: 'Email này chưa có tài khoản hoạt động hoặc không đủ điều kiện làm người thụ hưởng.',
   DUPLICATE_BENEFICIARY: 'Người thụ hưởng này đã được phân bổ cho tài sản này rồi.',
   VAULT_NOT_EDITABLE: 'Kho lưu trữ hiện không ở trạng thái cho phép chỉnh sửa phân bổ.',
-  HANDOVER_IN_PROGRESS: 'Kho đang trong quy trình bàn giao nên không thể thay đổi phân bổ.',
+  HANDOVER_IN_PROGRESS: 'Đang có hồ sơ bàn giao mở. Thao tác này chưa thể thực hiện.',
   VAULT_HAS_NO_ASSETS: 'Kho lưu trữ hiện chưa có tài sản hoạt động nào để phân bổ.',
   CONCURRENCY_CONFLICT: 'Dữ liệu vừa được cập nhật ở nơi khác. Vui lòng tải lại và thử lại.',
   STEP_UP_REQUIRED: 'Phiên xác thực bổ sung chưa kích hoạt hoặc đã hết hạn. Vui lòng xác thực OTP để tiếp tục.',
@@ -123,6 +123,7 @@ export function translateMessage(raw) {
  * @param {Record<number|string,string>} overrides thông báo riêng theo status hoặc theo code
  */
 export function translateApiError(error, overrides = {}) {
+  if (typeof error?.ownerMessage === 'string') return error.ownerMessage
   const status = typeof error?.status === 'number' ? error.status : 0
   const code = error?.code || ''
   if (code && overrides[code]) return overrides[code]

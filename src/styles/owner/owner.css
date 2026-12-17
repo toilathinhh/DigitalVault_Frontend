@@ -152,6 +152,8 @@
 .own-field { display: flex; flex-direction: column; gap: 7px; font-size: 14px; font-weight: 550; margin: 18px 0; }
 .own-field textarea { height: 110px; resize: vertical; }
 .own-field select, .own-field textarea { font-weight: 400; }
+.own-wizard .av-input.is-invalid,
+.own-modal .av-input.is-invalid { border-color: var(--av-red); }
 .own-asset-select { max-width: 420px; }
 
 .own-table-wrap { overflow-x: auto; }

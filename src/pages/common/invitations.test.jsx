@@ -75,15 +75,25 @@ describe('Trang lời mời', () => {
     expect(screen.queryByRole('button', { name: 'Đồng ý' })).not.toBeInTheDocument()
   })
 
-  it('invitationList_Decline_RemovesFromList', async () => {
+  it('invitationLink_Decline_MarksDeclined', async () => {
     seedInvitation()
     await signInDirectly(MINH_ANH)
     const user = userEvent.setup()
-    renderApp('/invitations')
+    renderApp('/invitations?token=token-abc')
     await user.click(await screen.findByRole('button', { name: 'Từ chối' }))
     expect(await screen.findByText('Bạn đã từ chối lời mời.')).toBeInTheDocument()
-    expect(await screen.findByText('Bạn không có lời mời nào đang chờ.')).toBeInTheDocument()
     expect(invitationDb().items[0].status).toBe('Declined')
+  })
+
+  it('invitations_WithoutToken_OwnerGoesToExecutorPage', async () => {
+    await signInDirectly(MINH_ANH)
+    renderApp('/invitations')
+    await waitFor(() => expect(location()).toBe('/owner/executor'))
+  })
+
+  it('invitations_WithoutToken_AnonymousGoesToLogin', async () => {
+    renderApp('/invitations')
+    await waitFor(() => expect(location()).toBe('/login'))
   })
 })
 
@@ -102,24 +112,4 @@ describe('Đăng ký xong vào luôn (vd Google không 2FA)', () => {
   })
 })
 
-describe('Chủ kho mời người thi hành qua email', () => {
-  it('ownerExecutor_InviteThenRevoke', async () => {
-    const result = await auth.login('owner@example.com', DEMO_PASSWORD)
-    saveTokens(await auth.verifyTwoFactor(result.challenge.challengeId, '123456'))
-    const user = userEvent.setup()
-    renderApp('/owner/executor')
-    const form = await screen.findByRole('form', { name: 'Mời người thi hành qua email' })
-
-    await user.click(within(form).getByRole('button', { name: 'Gửi lời mời' }))
-    expect(await screen.findByRole('alert')).toBeInTheDocument()
-
-    await user.type(within(form).getByLabelText('Email người thi hành'), 'ban.moi@example.com')
-    await user.click(within(form).getByRole('button', { name: 'Gửi lời mời' }))
-    expect(await screen.findByText('ban.moi@example.com')).toBeInTheDocument()
-    expect(invitationDb().items.at(-1)).toMatchObject({ email: 'ban.moi@example.com', status: 'Pending' })
-
-    await user.click(screen.getByRole('button', { name: 'Thu hồi lời mời' }))
-    await waitFor(() => expect(screen.getByRole('form', { name: 'Mời người thi hành qua email' })).toBeInTheDocument())
-    expect(invitationDb().items.at(-1).status).toBe('Revoked')
-  })
-})
+// Chủ kho gửi / thu hồi lời mời: xem components/owner/OwnerRemoteSentInvitations.test.jsx (trang Người thi hành đã thiết kế lại).

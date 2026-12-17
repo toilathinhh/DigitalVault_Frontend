@@ -1,21 +1,126 @@
 import { useState } from 'react'
-import { ownerStatusLabel } from './labels'
-import { UserCheck, RefreshCw } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Inbox, Plus, Send, UserCheck, Users } from 'lucide-react'
+import PageHeader from '../../components/common/PageHeader'
+import TextField from '../../components/common/TextField'
 import { useOwner } from '../../contexts/ownerContext'
 import { useOwnerResource } from '../../hooks/owner/useOwnerResource'
 import OwnerInstructions from '../../components/owner/OwnerInstructions'
-import { ownerApi, ownerCapabilities } from '../../callapi/ownerApi'
-import { canEditVault, dateLabel } from '../../utils/owner/rules'
+import OwnerBeneficiaryInvitationDialog from '../../components/owner/OwnerBeneficiaryInvitationDialog'
+import OwnerInvitationCard from '../../components/owner/OwnerInvitationCard'
+import OwnerReceivedInvitations from '../../components/owner/OwnerReceivedInvitations'
+import OwnerRemoteSentInvitations from '../../components/owner/OwnerRemoteSentInvitations'
+import { ownerApi } from '../../services/owner'
+import { USE_MOCK } from '../../utils/env'
+import { canEditVault } from '../../utils/owner/rules'
+import { ownerStatusLabel } from './labels'
 import OwnerAsyncState from '../../components/owner/OwnerAsyncState'
 import OwnerDialog from '../../components/owner/OwnerDialog'
-import OwnerExecutorInvite from '../../components/owner/OwnerExecutorInvite'
+import styles from '../../styles/owner/CommandCenter.module.css'
+
+const FILTERS = ['PENDING', 'ACCEPTED', 'DECLINED', 'REVOKED', 'EXPIRED']
 
 export default function ExecutorAssignmentPage() {
-  const [search, setSearch] = useState(''), [page, setPage] = useState(1)
-  const { vaultId, vault, reloadVaults } = useOwner(), assignment = useOwnerResource('executor', vaultId), candidates = useOwnerResource('candidates', ownerCapabilities.executorManagement ? vaultId : null, { search, page, pageSize: 20 })
-  const [modal, setModal] = useState(null), [candidateId, setCandidateId] = useState(''), [notice, setNotice] = useState('')
+  const { vaultId } = useOwner()
+  // ?tab=received: mở thẳng mục "Đã nhận" (vd từ nút "Xem lời mời" ở Thông báo).
+  const [direction, setDirection] = useState(() => (new URLSearchParams(window.location.search).get('tab') === 'received' ? 'received' : 'sent'))
+  return <section className={styles.hub}>
+    <PageHeader title="Trung tâm lời mời" subtitle="Quản lý lời mời cho kho của bạn và phản hồi lời mời gửi đến tài khoản." />
+    <div className={styles.hubNavigation} role="group" aria-label="Hướng lời mời">
+      <button type="button" aria-pressed={direction === 'sent'} onClick={() => setDirection('sent')}><Send size={17} /> Đã gửi</button>
+      <button type="button" aria-pressed={direction === 'received'} onClick={() => setDirection('received')}><Inbox size={17} /> Đã nhận</button>
+    </div>
+    <div className={styles.hubPane} hidden={direction !== 'sent'}>{USE_MOCK ? <SentInvitations key={vaultId} /> : <OwnerRemoteSentInvitations />}</div>
+    {direction === 'received' && <div className={`${styles.hubContent} ${styles.hubPane}`}>
+      {USE_MOCK ? <div className={styles.hubEmpty}><Inbox size={25} aria-hidden="true" /><div><h2>Lời mời nhận được</h2><p>Chế độ mô phỏng chưa có hộp thư người nhận. Các thao tác mô phỏng vẫn có trong bảng demo.</p></div></div> : <OwnerReceivedInvitations />}
+    </div>}
+  </section>
+}
+
+function SentInvitations() {
+  const { vaultId, vault, vaults, reloadVaults } = useOwner()
+  const assignment = useOwnerResource('executor', vaultId)
+  const invitations = useOwnerResource('invitations', vaultId)
+  const assets = useOwnerResource('assetOptions', vaultId)
+  const [modal, setModal] = useState(null)
+  const [email, setEmail] = useState('')
+  const [beneficiaryForm, setBeneficiaryForm] = useState(null)
+  const [filter, setFilter] = useState('all')
+  const [notice, setNotice] = useState('')
   const current = assignment.data?.current
-  return <><header className="own-heading"><div><span className="own-eyebrow">ỦY THÁC CÓ GIỚI HẠN</span><h1>Người thi hành</h1><p>{ownerCapabilities.executorManagement ? 'Chọn người phù hợp và theo dõi trạng thái chỉ định của kho.' : 'Theo dõi chỉ định hiện tại và lịch sử do hệ thống cung cấp.'}</p></div><button className="own-btn" disabled={!ownerCapabilities.executorManagement || !canEditVault(vault?.status) || !candidates.data?.items.length} onClick={() => { setCandidateId(String(candidates.data.items[0].userId)); setModal('nominate') }}><UserCheck size={17} />Chỉ định người thi hành</button></header>{notice && <p role="status" className="own-success">{notice}</p>}{!vaultId ? <div className="own-note">Tạo kho trước khi chỉ định người thi hành.</div> : <OwnerAsyncState resource={assignment}><div className="own-columns"><section className="own-panel own-pad"><div className="own-card-top"><h2>Chỉ định hiện tại</h2><span className="own-status">{current ? ownerStatusLabel(current.status) : 'Chưa được chỉ định'}</span></div>{current ? <><div className="own-person"><UserCheck /><div><h3>{current.fullName}</h3><p>{current.organization}</p></div></div><dl className="own-details"><div><dt>Phương thức</dt><dd>{{ OwnerNominated: 'Bạn chỉ định', SystemRandom: 'Hệ thống lựa chọn', AdminReassigned: 'Quản trị viên phân công lại' }[current.method] || 'Chưa nhận phương thức'}</dd></div><div><dt>Ngày chỉ định</dt><dd>{dateLabel(current.assignedAt)}</dd></div><div><dt>Hạn nhận việc</dt><dd>{dateLabel(current.acceptDeadline)}</dd></div>{current.respondedAt && <div><dt>Phản hồi</dt><dd>{dateLabel(current.respondedAt)}</dd></div>}</dl><button className="own-btn danger" disabled={!ownerCapabilities.executorManagement || !canEditVault(vault?.status)} onClick={() => setModal('revoke')}>Thu hồi chỉ định</button></> : <div className="own-state"><UserCheck /><h2>Chưa có người thi hành</h2><p>{ownerCapabilities.executorManagement ? 'Bạn có thể chọn người thi hành từ danh sách ứng viên đủ điều kiện.' : 'Hệ thống chưa cung cấp chỉ định hiện tại. Bạn chưa thể chọn người thi hành tại đây.'}</p></div>}{!current && ownerCapabilities.executorManagement && <OwnerExecutorInvite key={vaultId} vaultId={vaultId} pending={assignment.data?.pendingInvitation} latest={assignment.data?.latestInvitation} disabled={!canEditVault(vault?.status)} onChanged={() => { assignment.reload(); candidates.reload() }} />}<h3 className="mt-4">Lịch sử chỉ định</h3>{assignment.data?.history.length ? assignment.data.history.map(item => <div className="own-history" key={item.id}><span>{item.fullName}</span><strong>{ownerStatusLabel(item.status)}</strong></div>) : <p className="own-muted">Chưa có thay đổi trước đó.</p>}</section><aside className="own-stack"><section className="own-panel own-pad"><h2>Phạm vi trách nhiệm</h2><p>Việc chỉ định cho phép tham gia quy trình thi hành, không cấp quyền đọc bí mật tài sản.</p><div className="own-note">{ownerCapabilities.executorManagement ? 'Sau khi thu hồi, kho sẽ không có người thi hành cho đến khi bạn mời hoặc chọn người mới.' : 'Bạn có thể xem trạng thái nhận việc. Chỉ định và thu hồi chưa khả dụng.'}</div></section><OwnerInstructions vaultId={vaultId} record={vault} disabled={!canEditVault(vault?.status)} onRefresh={reloadVaults} /></aside></div>{ownerCapabilities.executorManagement ? <><label className="own-field">Tìm người thi hành<input aria-label="Tìm người thi hành" value={search} onChange={e => { setSearch(e.target.value); setPage(1) }} /></label><OwnerAsyncState resource={candidates}><div className="own-pagination"><button className="own-btn secondary" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Ứng viên trước</button><span>Trang {page}</span><button className="own-btn secondary" disabled={page * 20 >= (candidates.data?.totalCount ?? 0)} onClick={() => setPage(p => p + 1)}>Ứng viên tiếp theo</button></div><p className="own-footnote">{candidates.data?.items.length ?? 0} ứng viên đủ điều kiện trong danh sách máy chủ. Không hiển thị email hoặc số điện thoại.</p></OwnerAsyncState></> : <p className="own-footnote">Việc chỉ định và thu hồi chưa được hỗ trợ tại đây.</p>}</OwnerAsyncState>}
-    {modal && <OwnerDialog title={modal === 'nominate' ? 'Rà soát chỉ định người thi hành' : 'Thu hồi chỉ định hiện tại?'} confirmLabel={modal === 'nominate' ? 'Xác nhận chỉ định' : 'Xác nhận thu hồi'} onClose={() => setModal(null)} onConfirm={async () => { if (modal === 'nominate') await ownerApi.nominate(vaultId, Number(candidateId)); else await ownerApi.revokeExecutor(vaultId); assignment.reload(); candidates.reload(); setNotice('Chỉ định đã được cập nhật theo phản hồi hệ thống.') }}>{modal === 'nominate' ? <label className="own-field">Ứng viên<select aria-label="Ứng viên" value={candidateId} onChange={e => setCandidateId(e.target.value)}>{candidates.data?.items.map(candidate => <option key={candidate.userId} value={candidate.userId}>{candidate.fullName}</option>)}</select></label> : <p>Chỉ định hiện tại sẽ được thu hồi và kho chưa có người thi hành. Hệ thống không tự chọn người thay, bạn cần mời hoặc chọn người mới.</p>}<div className="own-note"><RefreshCw size={16} /> Hệ thống kiểm tra lại điều kiện và trạng thái trước khi xác nhận thay đổi.</div></OwnerDialog>}
-  </>
+  const editable = Boolean(assignment.data && !assignment.error) && canEditVault(vault?.status) && !vault?.hasOpenCase
+  const executorRows = [current, ...(assignment.data?.history || [])].filter(Boolean)
+  const canManageBeneficiaries = Boolean(assets.data && !assets.error && invitations.data && !invitations.error) && canEditVault(vault?.status) && !vault?.hasOpenCase
+  const beneficiaryRows = invitations.data?.items.filter(item => item.kind === 'BENEFICIARY') || []
+  const rows = [...executorRows, ...beneficiaryRows].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+  const shown = rows.filter(item => filter === 'all' || item.status === filter)
+  const countsAvailable = Boolean(assignment.data && invitations.data && !assignment.error && !invitations.error)
+  const beneficiaryHref = `/owner/beneficiaries${vaultId ? `?vaultId=${encodeURIComponent(vaultId)}` : ''}`
+
+  function open(action) {
+    setEmail(assignment.data?.history[0]?.email || '')
+    setModal({ action, version: vault.version, id: current?.id })
+  }
+  function openBeneficiary(asset, email = '') {
+    setBeneficiaryForm({ assetId: asset.id, email, version: vault.version })
+  }
+  async function save() {
+    if (modal.action === 'invite') await ownerApi.invite(vaultId, { email, kind: 'EXECUTOR', version: modal.version })
+    else await ownerApi.revokeInvitation(vaultId, modal.id, modal.version)
+    setNotice(modal.action === 'invite' ? 'Đã gửi lời mời người thi hành.' : 'Đã thu hồi chỉ định.')
+  }
+
+  return <div className={styles.hubContent}>
+    <div className={styles.hubSectionHeading}>
+      <div><h2>Lời mời đã gửi</h2><p className={styles.sectionHint}>{vault?.name || 'Quản lý lời mời theo kho'}</p></div>
+      <div className={styles.hubActions}>
+        <button className="own-btn secondary" disabled={!canManageBeneficiaries || !assets.data?.items.length} onClick={() => openBeneficiary(assets.data.items[0])}><Users size={16} /> Mời người thụ hưởng</button>
+        <button className="own-btn" disabled={!editable || Boolean(current)} onClick={() => open('invite')}><Plus size={17} /> Mời người thi hành</button>
+      </div>
+    </div>
+    {notice && <p role="status" className="own-success">{notice}</p>}
+    {!vaultId ? <OwnerAsyncState resource={vaults}><div className={styles.hubEmpty}><Inbox size={25} aria-hidden="true" /><p>Tạo kho trước khi gửi lời mời.</p></div></OwnerAsyncState> : <>
+      {countsAvailable && <div className={styles.invitationSummary} role="group" aria-label="Lọc theo trạng thái">
+        {['all', ...FILTERS].map(status => <button key={status} type="button" aria-pressed={filter === status} onClick={() => setFilter(status)}>
+          <strong>{status === 'all' ? rows.length : rows.filter(item => item.status === status).length}</strong>
+          <span>{status === 'all' ? 'Tất cả' : ownerStatusLabel(status)}</span>
+        </button>)}
+      </div>}
+      <OwnerAsyncState resource={assignment}>
+        {invitations.error && <OwnerAsyncState resource={invitations} />}
+        {shown.length ? <div className={styles.invitationGrid}>
+          {shown.map(item => {
+            const beneficiary = item.kind === 'BENEFICIARY'
+            const asset = assets.data?.items.find(asset => asset.id === item.assetId)
+            const active = ['PENDING', 'ACCEPTED'].includes(item.status)
+            return <OwnerInvitationCard key={item.id} invitation={item} person={item.email} vaultName={vault?.name} assetName={asset?.name}>
+              {beneficiary ? (
+                asset && <button className="own-btn secondary" disabled={!canManageBeneficiaries} onClick={() => active
+                  ? setModal({ action: 'revokeBeneficiary', id: item.id, version: vault.version, email: item.email })
+                  : openBeneficiary(asset, item.email)}>{active ? 'Thu hồi lời mời' : 'Mời lại'}</button>
+              ) : item.id === current?.id ? (
+                <button className="own-btn danger" disabled={!editable} onClick={() => open('revoke')}>Thu hồi chỉ định</button>
+              ) : null}
+            </OwnerInvitationCard>
+          })}
+        </div> : !invitations.loading && !invitations.error && <div className={styles.hubEmpty}><UserCheck size={25} aria-hidden="true" /><p>{filter === 'all' ? 'Kho này chưa có lời mời.' : 'Không có lời mời ở trạng thái này.'}</p></div>}
+        <details className={styles.hubInstructions}>
+          <summary>Phạm vi trách nhiệm và hướng dẫn bàn giao</summary>
+          <p><Link className="own-text-link" to={beneficiaryHref}>Quản lý phân bổ theo tài sản →</Link></p>
+          <p>Mỗi kho có một người thi hành hiện hành. Việc chỉ định cho phép tham gia quy trình thi hành. Quyền đọc nội dung mật do quy trình bàn giao quyết định.</p>
+          <OwnerInstructions vaultId={vaultId} record={vault} disabled={!editable} onRefresh={reloadVaults} />
+        </details>
+      </OwnerAsyncState>
+    </>}
+    {beneficiaryForm && <OwnerBeneficiaryInvitationDialog vaultId={vaultId} assets={assets.data?.items || []}
+      initial={beneficiaryForm} onClose={() => setBeneficiaryForm(null)} onComplete={setNotice} />}
+    {modal?.action === 'revokeBeneficiary' && <OwnerDialog title="Thu hồi lời mời?" confirmLabel="Xác nhận thu hồi"
+      onClose={() => setModal(null)} onConfirm={save}>
+      <p>{modal.email} sẽ không còn được chỉ định cho tài sản. Lịch dừng nếu kho không còn đủ điều kiện.</p>
+    </OwnerDialog>}
+    {modal && modal.action !== 'revokeBeneficiary' && <OwnerDialog title={modal.action === 'invite' ? 'Mời người thi hành qua email' : 'Thu hồi chỉ định hiện tại?'}
+      confirmLabel={modal.action === 'invite' ? 'Gửi lời mời' : 'Xác nhận thu hồi'} onClose={() => setModal(null)} onConfirm={save}>
+      {modal.action === 'invite' ? <><TextField label="Email người thi hành" type="email" value={email} onChange={event => setEmail(event.target.value)} /><p className="own-note">Lời mời dùng một lần và hết hạn sau 7 ngày.</p></> : <p>Chỉ định hiện tại sẽ được thu hồi. Lịch dừng khi mất điều kiện kích hoạt.</p>}
+    </OwnerDialog>}
+  </div>
 }

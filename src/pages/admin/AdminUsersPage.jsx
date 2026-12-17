@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Search, UserPlus, Users } from 'lucide-react'
+import { Briefcase, Gift, Home, Lock, Scale, Search, Settings, UserCheck, UserPlus, UserX, Users } from 'lucide-react'
 import * as adminApi from '../../callapi/adminApi'
 import CreateUserModal from '../../components/admin/CreateUserModal'
 import Alert from '../../components/common/Alert'
@@ -12,8 +12,16 @@ import { translateApiError } from '../../utils/apiErrors'
 import { formatDateTime } from '../../utils/formatters'
 import '../../styles/executor.css'
 import '../../styles/admin.css'
+import '../../styles/enhance.css'
 
 const PAGE_SIZE = 10
+const ROLE_ICONS = { Admin: Settings, Owner: Home, Executor: Briefcase, LegalVerifier: Scale, Beneficiary: Gift }
+const NEW_WITHIN_MS = 7 * 86400000
+
+const initials = (name) => {
+  const parts = (name || '?').trim().split(/\s+/)
+  return ((parts.length > 1 ? parts[parts.length - 2][0] : '') + (parts[parts.length - 1][0] || '')).toUpperCase()
+}
 
 /** /admin/users — danh sách người dùng (lọc, tìm, phân trang phía BE) và tạo tài khoản. */
 export default function AdminUsersPage() {
@@ -26,6 +34,21 @@ export default function AdminUsersPage() {
   const [reloadTick, setReloadTick] = useState(0)
   const [creating, setCreating] = useState(false)
   const [notice, setNotice] = useState('')
+  const [stats, setStats] = useState(null)
+  const [now] = useState(() => Date.now())
+
+  // Thẻ số liệu chỉ để tham khảo: lỗi thì ẩn, không chặn danh sách.
+  useEffect(() => {
+    let cancelled = false
+    adminApi.getStats()
+      .then((res) => {
+        if (!cancelled && Number.isInteger(res?.totalUsers)) setStats(res)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [reloadTick])
 
   const update = (changes) => {
     setLoading(true)
@@ -64,8 +87,19 @@ export default function AdminUsersPage() {
   }
 
   const columns = [
-    { key: 'fullName', label: 'Người dùng', render: (u) => (<><div className="fw-semibold">{u.fullName}</div><div className="av-muted fs-14">{u.email}</div></>) },
-    { key: 'roles', label: 'Vai trò', render: (u) => <div className="ad-tags">{(u.roles ?? []).map((r) => <span key={r} className="ad-tag">{roleLabel(r)}</span>)}</div> },
+    { key: 'fullName', label: 'Người dùng', render: (u) => (
+      <div className="en-row">
+        <span className="en-avatar" aria-hidden="true">{initials(u.fullName)}</span>
+        <div>
+          <div className="fw-semibold">{u.fullName}{now - Date.parse(u.createdAt) < NEW_WITHIN_MS && <span className="en-new">Mới</span>}</div>
+          <div className="av-muted fs-14">{u.email}</div>
+        </div>
+      </div>
+    ) },
+    { key: 'roles', label: 'Vai trò', render: (u) => <div className="ad-tags">{(u.roles ?? []).map((r) => {
+      const Icon = ROLE_ICONS[r]
+      return <span key={r} className="ad-tag d-inline-flex align-items-center gap-1">{Icon && <Icon size={14} aria-hidden="true" />}{roleLabel(r)}</span>
+    })}</div> },
     { key: 'status', label: 'Trạng thái', render: (u) => <StatusBadge {...userStatusMeta(u.status)} /> },
     { key: 'createdAt', label: 'Ngày tạo', render: (u) => formatDateTime(u.createdAt) },
   ]
@@ -82,6 +116,22 @@ export default function AdminUsersPage() {
         )}
       />
       <Alert variant="success">{notice}</Alert>
+
+      {stats && (
+        <div className="en-stats">
+          {[
+            ['Tổng tài khoản', stats.totalUsers, Users, 'blue'],
+            ['Đang hoạt động', stats.activeUsers, UserCheck, 'green'],
+            ['Đã khóa', stats.lockedUsers, Lock, 'red'],
+            ['Đã vô hiệu hóa', Math.max(0, stats.totalUsers - stats.activeUsers - stats.lockedUsers), UserX, 'gray'],
+          ].map(([label, value, Icon, tone]) => (
+            <div key={label} className="en-stat">
+              <span className={`en-tile is-lg en-tone-${tone}`} aria-hidden="true"><Icon size={24} /></span>
+              <div><strong>{value}</strong><span className="en-stat-label">{label}</span></div>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="ad-filters">
         <div className="av-search-wrap">

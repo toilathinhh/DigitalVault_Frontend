@@ -6,11 +6,10 @@ import './index.css'
 import App from './App'
 import { AuthProvider } from './contexts/AuthContext'
 import SeasonalEffectProvider from './contexts/SeasonalEffectProvider'
-import { USE_MOCK } from './utils/env'
 import './styles/royal.css'
 
 async function enableMocking() {
-  if (!USE_MOCK) return
+  if (import.meta.env.VITE_USE_MOCK === 'false') return
   try {
     const { worker } = await import('./mocks/browser')
     await worker.start({ onUnhandledRequest: 'bypass', quiet: true })

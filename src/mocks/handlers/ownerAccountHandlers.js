@@ -90,7 +90,7 @@ export const ownerAccountHandlers = [http.all('*/api/v1/me/*', async ({ request 
   const user = userFromRequest(request)
   if (!user) return error(401, 'Phiên đăng nhập không hợp lệ.')
   const input = await request.json()
-  if (!input.fullName?.trim() || input.fullName.length > 100 || (input.phone?.length ?? 0) > 20) return error(400, 'Thông tin không hợp lệ.')
+  if (typeof input.fullName !== 'string' || input.fullName.trim().length < 2 || input.fullName.trim().length > 100 || (input.phone?.length ?? 0) > 20) return error(400, 'Thông tin không hợp lệ.')
   user.fullName = input.fullName.trim(); user.phone = input.phone || null
   persist()
   recordAccountActivity(user, 'Cập nhật thông tin hồ sơ cá nhân', 'Profile')

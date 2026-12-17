@@ -1,29 +1,14 @@
-import { DEMO_PASSWORD } from '../../mocks/db'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
-import { renderApp } from '../../test/renderApp'
-import * as auth from '../../callapi/authApi'
-import { saveTokens } from '../../utils/tokenStorage'
-import { ownerDb, resetOwnerDb } from '../../mocks/ownerDb'
-import { ownerApi } from '../../callapi/ownerApi'
-vi.mock('../../callapi/ownerApi', async original => ({ ...await original(), ownerCapabilities: { readiness: false, executorManagement: false, instructions: true } }))
-beforeEach(async () => { resetOwnerDb(); const { tokens } = await auth.login('multi@example.com', DEMO_PASSWORD); saveTokens(tokens) })
-describe('Deployed capability UI guards — local MSW transport only', () => {
-  it('reads readiness as advisory even with a legacy capability flag and never offers activation', async () => {
-    const read = vi.spyOn(ownerApi, 'readiness')
-    renderApp('/owner/assets/vaults/6')
-    await screen.findByRole('heading', { name: 'Kho cá nhân', exact: true })
-    await screen.findByText('Có tài sản trong kho')
-    expect(screen.queryByRole('button', { name: 'Kích hoạt kho', exact: true })).not.toBeInTheDocument()
-    expect(read).toHaveBeenCalled(); read.mockRestore()
-  })
-  it('reads an existing executor without requesting candidates or enabling mutations', async () => {
-    const vault = ownerDb().vaults.find(v => v.ownerId === 6)
-    ownerDb().executors[vault.id] = { current: { id: '12', userId: 2, fullName: 'Read-only executor', status: 'Pending' }, history: [] }
-    const read = vi.spyOn(ownerApi, 'candidates')
-    renderApp('/owner/executor'); await screen.findByRole('heading', { name: 'Read-only executor', exact: true })
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Thu hồi chỉ định', exact: true })).toBeDisabled())
-    expect(screen.getByRole('button', { name: 'Chỉ định người thi hành', exact: true })).toBeDisabled()
-    expect(read).not.toHaveBeenCalled(); read.mockRestore()
-  })
+import { api, OwnerError, prepareOwner, renderApp } from '../../test/ownerLecturer'
+import { createRemoteOwnerService } from '../../services/owner/contract'
+it('offers activation only when the actual readiness requirements pass', async () => {
+  const { v } = await prepareOwner('draft'); renderApp(`/owner/assets/vaults/${v.id}`)
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Kích hoạt kế hoạch' })).toBeEnabled())
+})
+it('shows an explicit unavailable executor operation and never requests a public picker', async () => {
+  await prepareOwner(); vi.spyOn(api, 'executor').mockRejectedValue(new OwnerError('OWNER_UNAVAILABLE', 'Chưa kết nối người thi hành.', 503))
+  renderApp('/owner/executor'); expect(await screen.findByText('Chưa kết nối người thi hành.')).toBeInTheDocument()
+  expect(screen.queryByLabelText('Tìm người thi hành')).not.toBeInTheDocument()
+  await expect(createRemoteOwnerService().invite()).rejects.toMatchObject({ code: 'OWNER_UNAVAILABLE' })
 })

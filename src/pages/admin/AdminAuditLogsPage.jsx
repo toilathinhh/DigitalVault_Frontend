@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Eye, History, RotateCcw, Search } from 'lucide-react'
+import { Eye, History, RotateCcw, Search, CheckCircle2, ShieldX } from 'lucide-react'
 import { getAuditLog, listAuditLogs } from '../../callapi/adminMonitoringApi'
 import Alert from '../../components/common/Alert'
 import AvModal from '../../components/common/AvModal'
@@ -10,6 +10,7 @@ import StatusBadge from '../../components/common/StatusBadge'
 import { translateApiError } from '../../utils/apiErrors'
 import { formatDateTime } from '../../utils/formatters'
 import { auditActionLabel, auditTarget } from '../../utils/auditLabels'
+import '../../styles/enhance.css'
 import '../../styles/executor.css'
 import '../../styles/admin.css'
 import '../../styles/adminMonitoring.css'
@@ -158,12 +159,25 @@ export default function AdminAuditLogsPage() {
     setSelectedId(row.logId)
   }
 
+  // Gộp IP vào cột người thực hiện và đối tượng vào cột hành động để bảng vừa khung, không cắt cột cuối.
   const columns = useMemo(
     () => [
       {
-        key: 'timestamp',
-        label: 'Thời gian',
-        render: (row) => <span className="av-mono fs-13">{formatDateTime(row.timestamp)}</span>,
+        key: 'action',
+        label: 'Hành động',
+        render: (row) => {
+          const ok = row.result === 'Success'
+          const Icon = ok ? CheckCircle2 : ShieldX
+          return (
+            <div className="en-row">
+              <span className={`en-tile ${ok ? 'en-tone-green' : 'en-tone-red'}`} aria-hidden="true"><Icon size={19} /></span>
+              <div>
+                <ActionCell code={row.action} />
+                <div className="av-muted fs-13">{formatTarget(row)}</div>
+              </div>
+            </div>
+          )
+        },
       },
       {
         key: 'actor',
@@ -174,23 +188,14 @@ export default function AdminAuditLogsPage() {
               {row.actorName || (row.actorUserId != null ? `Người dùng #${row.actorUserId}` : 'Hệ thống')}
             </div>
             {row.actorEmail && <div className="av-muted fs-13">{row.actorEmail}</div>}
+            <div className="av-mono fs-13 av-muted">{row.ipAddress || '—'}</div>
           </div>
         ),
       },
       {
-        key: 'action',
-        label: 'Hành động',
-        render: (row) => <ActionCell code={row.action} />,
-      },
-      {
-        key: 'entity',
-        label: 'Đối tượng',
-        render: (row) => formatTarget(row),
-      },
-      {
-        key: 'ipAddress',
-        label: 'Địa chỉ IP',
-        render: (row) => <span className="av-mono fs-13 av-muted">{row.ipAddress || '—'}</span>,
+        key: 'timestamp',
+        label: 'Thời gian',
+        render: (row) => <span className="fs-13">{formatDateTime(row.timestamp)}</span>,
       },
       {
         key: 'result',
@@ -199,18 +204,19 @@ export default function AdminAuditLogsPage() {
       },
       {
         key: 'actions',
-        label: 'Chi tiết',
+        label: <span className="visually-hidden">Chi tiết</span>,
         render: (row) => (
           <button
             type="button"
             className="av-ghost-btn is-sm"
+            aria-label="Xem"
+            title="Xem chi tiết"
             onClick={(e) => {
               e.stopPropagation()
               openDetail(row)
             }}
           >
-            <Eye size={15} aria-hidden="true" />
-            <span>Xem</span>
+            <Eye size={17} aria-hidden="true" />
           </button>
         ),
       },
@@ -340,6 +346,7 @@ export default function AdminAuditLogsPage() {
         </div>
       </form>
 
+      <div className="en-audit">
       <DataTable
         columns={columns}
         rows={rows}
@@ -367,6 +374,7 @@ export default function AdminAuditLogsPage() {
             : undefined
         }
       />
+      </div>
 
       <AvModal
         show={selectedId != null}

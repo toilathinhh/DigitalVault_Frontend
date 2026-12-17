@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Bell, BellOff, CheckCheck, RotateCcw } from 'lucide-react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Bell, BellDot, BellOff, CheckCheck, ListFilter, RotateCcw } from 'lucide-react'
 import { getNotifications, getUnreadCount, markAllNotificationsRead, markNotificationRead } from '../../callapi/notificationApi'
 import { useAuth } from '../../hooks/useAuth'
 import { getSessionRevision } from '../../utils/tokenStorage'
@@ -12,8 +12,12 @@ import { notificationPresentation } from '../../utils/systemMessages'
 import { translateApiError } from '../../utils/apiErrors'
 import { formatDateTime, formatRelativeTime } from '../../utils/formatters'
 
+import { OwnerNotificationCategory, OwnerNotificationIcon } from '../../components/owner/OwnerNotificationMeta'
+import ownerStyles from '../../styles/owner/CommandCenter.module.css'
+
 const PAGE_SIZE = 6
-export default function NotificationsPage() {
+export default function NotificationsPage({ role } = {}) {
+  const owner = role === 'Owner'
   const ownerId = useAuth().user?.userId, sessionRevision = getSessionRevision()
   const [statusFilter, setStatusFilter] = useState('all'), [page, setPage] = useState(1), [reloadTick, setReloadTick] = useState(0)
   const identity = `${ownerId}:${sessionRevision}:${statusFilter}:${page}:${reloadTick}`
@@ -66,11 +70,13 @@ export default function NotificationsPage() {
   }
   function open(item) { setSelected({ ownerId, sessionRevision, item }); if (!item.isRead) void mark(item) }
   const total = data?.totalCount ?? 0, totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-  return <>
-    <PageHeader title="Thông báo" subtitle="Toàn bộ tài khoản, gồm các vai trò của bạn." actions={<button type="button" className="av-ghost-btn is-sm" disabled={busy || loading || !count} onClick={() => mark(null)}><CheckCheck size={16} aria-hidden="true" /><span>{busy && mutation.id === 'all' ? 'Đang cập nhật...' : 'Đánh dấu tất cả đã đọc'}</span></button>} />
-    <div className="av-stat-grid">
-      <div className="av-stat-card"><span className="av-stat-label">Kết quả theo bộ lọc</span><strong className="av-stat-value">{data ? total : '—'}</strong><span className="av-stat-sub">Số thông báo khớp trạng thái đang chọn</span></div>
-      <div className="av-stat-card"><span className="av-stat-label">Chưa đọc</span><strong className="av-stat-value">{count ?? '—'}</strong><span className="av-stat-sub">Tổng chưa đọc của tài khoản</span></div>
+  const detailPresentation = detail && notificationPresentation(detail)
+  const Wrapper = owner ? 'section' : Fragment
+  return <Wrapper {...(owner ? { className: ownerStyles.inbox } : {})}>
+    <PageHeader title="Thông báo" subtitle={owner ? "Theo dõi cập nhật về kho, bảo mật và quy trình bàn giao trên toàn tài khoản." : "Toàn bộ tài khoản, gồm các vai trò của bạn."} actions={<button type="button" className="av-ghost-btn is-sm" disabled={busy || loading || !count} onClick={() => mark(null)}><CheckCheck size={16} aria-hidden="true" /><span>{busy && mutation.id === 'all' ? 'Đang cập nhật...' : 'Đánh dấu tất cả đã đọc'}</span></button>} />
+    <div className={owner ? `av-stat-grid ${ownerStyles.inboxStats}` : "av-stat-grid"}>
+      <div className="av-stat-card">{owner && <span className={ownerStyles.metricIcon}><ListFilter size={21} aria-hidden="true" /></span>}<span className="av-stat-label">Kết quả theo bộ lọc</span><strong className="av-stat-value">{data ? total : '—'}</strong><span className="av-stat-sub">Số thông báo khớp trạng thái đang chọn</span></div>
+      <div className="av-stat-card">{owner && <span className={ownerStyles.metricIcon}><BellDot size={21} aria-hidden="true" /></span>}<span className="av-stat-label">Chưa đọc</span><strong className="av-stat-value">{count ?? '—'}</strong><span className="av-stat-sub">Tổng chưa đọc của tài khoản</span></div>
     </div>
     <p className="av-muted fs-14">Đánh dấu tất cả sẽ áp dụng cho toàn bộ thông báo của tài khoản, kể cả các trang và vai trò khác.</p>
     <Alert variant="error">{actionMessage}</Alert>
@@ -80,11 +86,13 @@ export default function NotificationsPage() {
     {error ? <div className="av-panel"><Alert variant="error">{error}</Alert><div className="d-flex justify-content-end"><button type="button" className="av-ghost-btn is-sm" onClick={refresh}><RotateCcw size={16} aria-hidden="true" />Thử lại</button></div></div>
       : loading ? <div className="av-panel av-notif-panel" aria-busy="true" aria-label="Đang tải danh sách thông báo"><div className="av-skeleton"><div className="av-skeleton-line" /><div className="av-skeleton-line" /><div className="av-skeleton-line" /></div></div>
         : !data.items.length ? <div className="av-panel av-empty"><span className="av-icon-tile"><BellOff size={22} aria-hidden="true" /></span><h2>Không có thông báo phù hợp</h2><p>Chưa có thông báo thuộc trạng thái đang chọn.</p></div>
-          : <div className="av-panel av-notif-panel"><ul className="av-notif-list">{data.items.map(item => <li key={item.id} className={`av-notif-item ${!item.isRead ? 'is-unread' : ''}`.trim()}>
-            <span className="av-notif-dot" aria-hidden="true" /><span className="av-icon-tile"><Bell size={20} aria-hidden="true" /></span><div className="av-notif-body"><div className="av-notif-head"><h2 className="av-notif-title">{notificationPresentation(item).title}</h2><span className="av-notif-time" title={formatDateTime(item.createdAt)}>{formatRelativeTime(item.createdAt)}</span></div>{notificationPresentation(item).untranslated && <span className="av-muted fs-13">Thông báo hệ thống · Nội dung gốc chưa có bản dịch</span>}<p className="av-notif-summary">{notificationPresentation(item).message}</p><div className="av-notif-meta"><StatusBadge status={item.isRead ? 'Completed' : 'PendingVerification'} label={item.isRead ? 'Đã đọc' : 'Chưa đọc'} /><div className="av-notif-actions">{!item.isRead && <button type="button" className="av-ghost-btn is-sm" disabled={busy} onClick={() => mark(item)}>Đánh dấu đã đọc</button>}{item.type === 'ExecutorInvitation' && <Link className="av-btn is-sm" to="/invitations">Xem lời mời</Link>}<button type="button" className="av-btn is-sm" onClick={() => open(item)}>Xem chi tiết</button></div></div></div>
-          </li>)}</ul><div className="av-pagination"><span className="av-pagination-info">Hiển thị {(page - 1) * PAGE_SIZE + 1}–{Math.min(total, page * PAGE_SIZE)} trên {total} thông báo</span>{totalPages > 1 && <div className="av-pagination-btns"><button type="button" className="av-ghost-btn is-sm" disabled={page <= 1 || busy} onClick={() => setPage(value => value - 1)}>Trước</button><span className="fs-14 av-muted px-2">Trang {page} / {totalPages}</span><button type="button" className="av-ghost-btn is-sm" disabled={page >= totalPages || busy} onClick={() => setPage(value => value + 1)}>Sau</button></div>}</div></div>}
-    <AvModal show={Boolean(detail)} onHide={() => setSelected(null)} title={detail ? notificationPresentation(detail).title : 'Chi tiết thông báo'} subtitle={detail ? `Gửi lúc ${formatDateTime(detail.createdAt)}` : undefined} footer={<button type="button" className="av-ghost-btn is-sm" onClick={() => setSelected(null)}>Đóng</button>}>
-      {detail && <><div className="av-notif-detail-meta"><StatusBadge status={detail.isRead ? 'Completed' : 'PendingVerification'} label={detail.isRead ? 'Đã đọc' : 'Chưa đọc'} /></div><p className="av-notif-detail-body">{notificationPresentation(detail).message}</p></>}
+          : <div className="av-panel av-notif-panel"><ul className="av-notif-list">{data.items.map(item => {
+            const presentation = notificationPresentation(item)
+            return <li key={item.id} className={`av-notif-item ${!item.isRead ? 'is-unread' : ''}`.trim()}>
+            <span className="av-notif-dot" aria-hidden="true" />{owner ? <OwnerNotificationIcon item={item} /> : <span className="av-icon-tile"><Bell size={20} aria-hidden="true" /></span>}<div className="av-notif-body">{owner && <OwnerNotificationCategory item={item} />}<div className="av-notif-head"><h2 className="av-notif-title">{presentation.title}</h2><span className="av-notif-time" title={formatDateTime(item.createdAt)}>{formatRelativeTime(item.createdAt)}</span></div>{presentation.untranslated && <span className="av-muted fs-13">Thông báo hệ thống · Nội dung gốc chưa có bản dịch</span>}<p className="av-notif-summary">{presentation.message}</p><div className="av-notif-meta"><StatusBadge status={item.isRead ? 'Completed' : 'PendingVerification'} label={item.isRead ? 'Đã đọc' : 'Chưa đọc'} /><div className="av-notif-actions">{!item.isRead && <button type="button" className="av-ghost-btn is-sm" disabled={busy} onClick={() => mark(item)}>Đánh dấu đã đọc</button>}{owner && item.type === 'ExecutorInvitation' && <Link className="av-btn is-sm" to="/owner/executor?tab=received">Xem lời mời</Link>}<button type="button" className="av-btn is-sm" onClick={() => open(item)}>Xem chi tiết</button></div></div></div>
+          </li>})}</ul><div className="av-pagination"><span className="av-pagination-info">Hiển thị {(page - 1) * PAGE_SIZE + 1}–{Math.min(total, page * PAGE_SIZE)} trên {total} thông báo</span>{totalPages > 1 && <div className="av-pagination-btns"><button type="button" className="av-ghost-btn is-sm" disabled={page <= 1 || busy} onClick={() => setPage(value => value - 1)}>Trước</button><span className="fs-14 av-muted px-2">Trang {page} / {totalPages}</span><button type="button" className="av-ghost-btn is-sm" disabled={page >= totalPages || busy} onClick={() => setPage(value => value + 1)}>Sau</button></div>}</div></div>}
+    <AvModal className={owner ? ownerStyles.inboxDialog : undefined} show={Boolean(detail)} onHide={() => setSelected(null)} title={detailPresentation ? detailPresentation.title : 'Chi tiết thông báo'} subtitle={detail ? `Gửi lúc ${formatDateTime(detail.createdAt)}` : undefined} footer={<button type="button" className="av-ghost-btn is-sm" onClick={() => setSelected(null)}>Đóng</button>}>
+      {detail && <><div className="av-notif-detail-meta">{owner && <OwnerNotificationCategory item={detail} />}<StatusBadge status={detail.isRead ? 'Completed' : 'PendingVerification'} label={detail.isRead ? 'Đã đọc' : 'Chưa đọc'} /></div>{detailPresentation.untranslated && <p className="av-muted fs-13">Thông báo hệ thống · Nội dung gốc chưa có bản dịch</p>}<p className="av-notif-detail-body">{detailPresentation.message}</p></>}
     </AvModal>
-  </>
+  </Wrapper>
 }

@@ -75,10 +75,10 @@ export default function LoginPage() {
       ) : (
         <>
           <h2 className="av-auth-card-title">Đăng nhập tài khoản</h2>
-          <MockNotice>
+          {import.meta.env.VITE_USE_MOCK !== 'false' && <MockNotice>
             Đang chạy dữ liệu thử. Email: owner@example.com (có mã 2FA), executor@, verifier@, beneficiary@,
             admin@, multi@example.com · Mật khẩu: <b>Demo-password-2026-vault</b> · Mã xác thực: <b>123456</b>
-          </MockNotice>
+          </MockNotice>}
           <Alert variant="success">{notice}</Alert>
           <LoginForm
             onChallenge={(value, email) => setChallenge({ value, email })}

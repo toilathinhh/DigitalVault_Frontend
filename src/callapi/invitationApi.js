@@ -1,6 +1,32 @@
-import axiosClient from './axiosClient'
+import axiosClient, { ApiError } from './axiosClient'
 
-// Lời mời qua email (hiện chỉ có loại Executor) — swagger BE /api/v1: /invitations/* và /vaults/{id}/executor-invitations.
+// The Owner's existing executor overview includes pending and latest invitations.
+export async function getExecutorInvitationOverview(vaultId, signal) {
+  const { data } = await axiosClient.get(`/vaults/${encodeURIComponent(vaultId)}/executor`, { signal })
+  if (!Array.isArray(data?.history) || !Object.hasOwn(data, 'current')) {
+    throw new ApiError(502, 'Dữ liệu phân công người thi hành chưa khớp định dạng hệ thống.')
+  }
+  return data
+}
+
+export function sendExecutorInvitation(vaultId, email, signal) {
+  return axiosClient.post(`/vaults/${encodeURIComponent(vaultId)}/executor-invitations`, { email }, { signal })
+}
+
+export function revokeExecutorInvitation(vaultId, invitationId, signal) {
+  return axiosClient.delete(`/vaults/${encodeURIComponent(vaultId)}/executor-invitations/${encodeURIComponent(invitationId)}`, { signal })
+}
+
+// Existing authenticated recipient endpoints from InvitationsController.
+export async function listReceivedInvitations(signal) {
+  const { data } = await axiosClient.get('/invitations', { signal })
+  if (!Array.isArray(data)) throw new ApiError(502, 'Dữ liệu lời mời chưa khớp định dạng hệ thống.')
+  return data
+}
+
+export function respondToInvitation(id, accept, signal) {
+  return axiosClient.post(`/invitations/${encodeURIComponent(id)}/${accept ? 'accept' : 'decline'}`, undefined, { signal })
+}
 
 /** POST /invitations/lookup { token } (không cần đăng nhập) → { id, type, ownerName, vaultName, maskedEmail, status, expiresAt } */
 export async function lookupInvitation(token) {
@@ -8,11 +34,6 @@ export async function lookupInvitation(token) {
   return res.data
 }
 
-/** GET /invitations → lời mời đang chờ của người đang đăng nhập */
-export async function listMyInvitations() {
-  const res = await axiosClient.get('/invitations')
-  return res.data
-}
 
 /** POST /invitations/{id}/accept → { invitationId, status, vaultId, vaultName, executorAssignmentId } */
 export async function acceptInvitation(id) {
@@ -26,13 +47,3 @@ export async function declineInvitation(id) {
   return res.data
 }
 
-/** Chủ kho: mời / gửi lại / đổi email. POST /vaults/{vaultId}/executor-invitations { email } → 201 */
-export async function inviteExecutor(vaultId, email) {
-  const res = await axiosClient.post(`/vaults/${vaultId}/executor-invitations`, { email })
-  return res.data
-}
-
-/** Chủ kho: thu hồi lời mời → 204 */
-export async function revokeExecutorInvitation(vaultId, invitationId) {
-  await axiosClient.delete(`/vaults/${vaultId}/executor-invitations/${invitationId}`)
-}
