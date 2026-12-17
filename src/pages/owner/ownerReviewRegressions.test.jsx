@@ -208,7 +208,7 @@ it('refreshes stale check-in policy settings without overwriting the draft', asy
 
 it('paginates cases and audit entries beyond twenty items', async () => {
   await prepareOwner('draft'); const user = userEvent.setup()
-  const items = Array.from({ length: 21 }, (_, index) => ({ id: String(index), vaultName: `Kho ${index}`, status: 'COMPLETED', actionCode: `EVENT_${index}` }))
+  const items = Array.from({ length: 21 }, (_, index) => ({ id: String(index), vaultName: `Kho ${index}`, status: 'COMPLETED', actionCode: `EVENT_${index}`, resourceName: `Tài nguyên ${index}` }))
   const paginate = ({ page, pageSize }) => Promise.resolve({ items: items.slice((page - 1) * pageSize, page * pageSize), totalCount: items.length })
   vi.spyOn(api, 'cases').mockImplementation(paginate)
   vi.spyOn(api, 'activity').mockImplementation(paginate)
@@ -218,8 +218,9 @@ it('paginates cases and audit entries beyond twenty items', async () => {
   expect(screen.queryByText('Kho 0')).not.toBeInTheDocument()
   await changeRoute('/owner/activity-log')
   await click(user, 'Hoạt động tiếp theo')
-  expect(await screen.findByText('EVENT_20')).toBeInTheDocument()
-  expect(screen.queryByText('EVENT_0')).not.toBeInTheDocument()
+  expect(await screen.findByText('Tài nguyên 20')).toBeInTheDocument()
+  expect(screen.queryByText('Tài nguyên 0')).not.toBeInTheDocument()
+  expect(screen.queryByText(/EVENT_\d+/)).not.toBeInTheDocument()
 })
 
 it('audits exactly one secret read per explicit open in root StrictMode', async () => {
@@ -273,7 +274,7 @@ it('uses inclusive UTC+7 access dates and rejects reversed dates before querying
   const read = vi.spyOn(api, 'accessLog')
   mount('/owner/activity-log')
   await click(user, 'Truy cập kho của tôi')
-  expect(await screen.findAllByText('READ_SECRET')).toHaveLength(2)
+  expect(await screen.findAllByText('Xem nội dung mật của tài sản')).toHaveLength(2)
   fireEvent.change(screen.getByLabelText('Từ ngày (UTC+7)'), { target: { value: localDate(nextDay) } })
   fireEvent.change(screen.getByLabelText('Đến ngày (UTC+7)'), { target: { value: localDate(clock) } })
   const calls = read.mock.calls.length
@@ -282,6 +283,6 @@ it('uses inclusive UTC+7 access dates and rejects reversed dates before querying
   expect(read).toHaveBeenCalledTimes(calls)
   fireEvent.change(screen.getByLabelText('Từ ngày (UTC+7)'), { target: { value: localDate(clock) } })
   await click(user, 'Áp dụng ngày')
-  await waitFor(() => expect(screen.getAllByText('READ_SECRET')).toHaveLength(1))
+  await waitFor(() => expect(screen.getAllByText('Xem nội dung mật của tài sản')).toHaveLength(1))
   expect(read).toHaveBeenLastCalledWith(v.id, expect.objectContaining({ from: localDate(clock) + 'T00:00:00+07:00' }), expect.any(AbortSignal))
 })

@@ -12,7 +12,7 @@ export const ASSET_FIELDS = {
 }
 export const assetFieldLabel = (category, key) => key === 'confidentialContent' ? 'Nội dung mật giả lập' : ASSET_FIELDS[category]?.find(field => field.key === key)?.label || key
 
-export function validateAssetMetadata({ name, provider, maskedIdentifier, handoverInstructions }) {
+export function validateAssetMetadata({ name, provider, maskedIdentifier, handoverInstructions }, { requireInstructions = true } = {}) {
   const errors = {}
   if (typeof name !== 'string' || !name.trim() || name.trim().length > 100) {
     errors.name = 'Tên tài sản bắt buộc, từ 1 đến 100 ký tự.'
@@ -23,7 +23,7 @@ export function validateAssetMetadata({ name, provider, maskedIdentifier, handov
   if (maskedIdentifier && (typeof maskedIdentifier !== 'string' || !/[•*…]/.test(maskedIdentifier))) {
     errors.maskedIdentifier = 'Chỉ nhập định danh đã che bớt, ví dụ •••• 1234.'
   }
-  if (typeof handoverInstructions !== 'string' || !handoverInstructions.trim() || handoverInstructions.length > 2000) {
+  if (requireInstructions && (typeof handoverInstructions !== 'string' || !handoverInstructions.trim() || handoverInstructions.length > 2000)) {
     errors.handoverInstructions = 'Hướng dẫn bàn giao bắt buộc, tối đa 2.000 ký tự.'
   }
   return errors

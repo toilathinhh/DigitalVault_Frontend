@@ -2,17 +2,20 @@ import { expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { api, prepareOwner, renderApp } from '../../test/ownerLecturer'
-it('preserves action identifiers and distinguishes success, failure and unknown outcomes', async () => {
+it('localizes action codes and distinguishes success, failure, pending and unknown outcomes', async () => {
   await prepareOwner()
-  vi.spyOn(api, 'activity').mockResolvedValue({ totalCount: 3, items: [
+  vi.spyOn(api, 'activity').mockResolvedValue({ totalCount: 4, items: [
     { id: '1', occurredAt: '2026-12-11T02:26:00Z', action: 'Tạo tài sản', actionCode: 'CREATE_ASSET', outcome: 'Success', resourceName: 'Tài sản' },
     { id: '2', action: 'ACCESS_DENIED', outcome: 'Failure' }, { id: '3', action: 'FUTURE_ACTION', outcome: 'Unknown' },
+    { id: '4', action: 'Executor.Nominated', outcome: 'Pending' },
   ] })
   renderApp('/owner/activity-log')
-  const success = (await screen.findByText('CREATE_ASSET')).closest('tr')
+  const success = (await screen.findByText('Tạo tài sản')).closest('tr')
   expect(success).toHaveClass('is-success'); expect(within(success).getByText('Tạo tài sản')).toBeInTheDocument()
-  expect(screen.getByText('ACCESS_DENIED').closest('tr')).toHaveClass('is-danger')
-  expect(screen.getByText('FUTURE_ACTION').closest('tr')).toHaveClass('is-neutral')
+  expect(screen.getByText('Truy cập bị từ chối').closest('tr')).toHaveClass('is-danger')
+  expect(screen.getByText('Hoạt động chưa được phân loại').closest('tr')).toHaveClass('is-neutral')
+  expect(screen.getByText('Chỉ định người thi hành').closest('tr')).toHaveClass('is-warning')
+  expect(screen.queryByText(/CREATE_ASSET|ACCESS_DENIED|FUTURE_ACTION|Executor\.Nominated/)).not.toBeInTheDocument()
   expect(screen.getByRole('region', { name: 'Nhật ký hoạt động' })).toHaveAttribute('tabindex', '0')
 })
 it('keeps access actor and long resource metadata visible without adding mutation controls', async () => {

@@ -31,7 +31,8 @@ export default function OwnerWorkspace() {
   const selectedVault = useOwnerResource('vault', vaultId)
   const vault = selectedVault.data
   if (!urlId && selection.id && selectedVault.error?.status === 404) setSelection({ ownerId, urlId, id: null })
-  const independent = !/^\/owner\/(assets|beneficiaries|executor)(\/|$)/.test(location.pathname)
+  const realInvitationHub = !USE_MOCK && location.pathname === '/owner/executor'
+  const independent = !/^\/owner\/(assets|beneficiaries)(\/|$)/.test(location.pathname)
   const chooseVault = (id) => {
     setSelection({ ownerId, urlId, id })
     const next = new URLSearchParams(location.search)
@@ -43,10 +44,10 @@ export default function OwnerWorkspace() {
   return <OwnerContext.Provider value={{ vaults, vaultId, vault, vaultResource: selectedVault, reloadVaults }}>
     <div className="own-workspace">
       <div className="own-workspace-top"><span><LockKeyhole size={14} /> Không gian chủ sở hữu</span>{USE_MOCK && <span className="own-mock">DỮ LIỆU MÔ PHỎNG · KHÔNG CÓ MÃ HÓA THẬT</span>}</div>
-      <OwnerAsyncState resource={vaults}>
+      {!realInvitationHub && <OwnerAsyncState resource={vaults}>
         <div className="own-vault-context"><Archive size={22} /><div><label htmlFor="owner-vault">Kho đang quản lý</label><select id="owner-vault" value={vaultId || ''} onChange={e => chooseVault(e.target.value)} disabled={Boolean(match?.params.vaultId)}>{!vaults.data?.items.length && !vault && <option value="">Chưa có kho</option>}{vault && !vaults.data?.items.some(v => v.id === vault.id) && <option value={vault.id}>{vault.name}</option>}{vaults.data?.items.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}</select></div>{vault && <span className="own-status">{ownerStatusLabel(vault.status)}</span>}<Link className="own-text-link" to="/owner/assets/vaults">Quản lý kho →</Link></div>
         {(vaults.data?.totalCount > 20 || vaultPage > 1) && <div className="own-pagination"><span>Danh sách kho · Trang {vaultPage}</span><div><button className="own-btn secondary" disabled={vaultPage <= 1} onClick={() => setVaultPage(n => n - 1)}>Kho trước</button><button className="own-btn secondary" disabled={vaultPage * 20 >= (vaults.data?.totalCount || 0)} onClick={() => setVaultPage(n => n + 1)}>Kho tiếp theo</button></div></div>}
-      </OwnerAsyncState>
+      </OwnerAsyncState>}
       {(independent || (!vaults.loading && !vaults.error)) && <Outlet key={`${ownerId}:${independent ? '' : vaultId}:${location.pathname}:${params.get('assetId') || ''}`} />}
       {OwnerDemoPanel && <Suspense fallback={null}><OwnerDemoPanel /></Suspense>}
     </div>

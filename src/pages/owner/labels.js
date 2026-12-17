@@ -17,4 +17,13 @@ const STATUS_LABELS = {
 
 export const ownerStatusLabel = status => STATUS_LABELS[status] || 'Chưa xác định'
 const ACTION_LABELS = { OpenPendingExecutor: 'Mở hồ sơ chờ người thi hành', OpenCollectingEvidence: 'Khởi tạo hồ sơ', ExecutorAccept: 'Người thi hành nhận việc', ExecutorDecline: 'Người thi hành từ chối', ExecutorTimeout: 'Hết hạn nhận việc', ExecutorTimeoutReassign: 'Hệ thống phân công lại sau hết hạn', SubmitForLegalReview: 'Nộp xác minh pháp lý', VerifierApprove: 'Phê duyệt pháp lý', VerifierReject: 'Từ chối pháp lý', VerifierRequestInfo: 'Yêu cầu bổ sung', ReleaseGrants: 'Cấp quyền bàn giao', CompleteHandover: 'Hoàn tất bàn giao', OwnerHalt: 'Chủ sở hữu dừng hồ sơ', AdminCancel: 'Quản trị viên hủy hồ sơ' }
-export const ownerTimelineLabel = label => ACTION_LABELS[label] || STATUS_LABELS[label] || label
+const CASE_EVENTS = {
+  OWNER_REPORT_ACTIVE: 'Chủ sở hữu báo còn hoạt động',
+  OWNER_VERIFIED_CANCELLED: 'Đã xác minh chủ kho và hủy hồ sơ',
+  MANUAL_REVIEW_REQUIRED: 'Chuyển xử lý thủ công',
+  ExecutorDeclineReassign: 'Phân công lại sau khi người thi hành từ chối',
+  AdminReassignExecutor: 'Quản trị viên phân công lại người thi hành',
+  AdminReassignVerifier: 'Quản trị viên phân công lại người xác minh pháp lý',
+}
+export const ownerTimelineLabel = label => [ACTION_LABELS, CASE_EVENTS, STATUS_LABELS]
+  .find(labels => Object.hasOwn(labels, label))?.[label] || 'Đã ghi nhận sự kiện hồ sơ'

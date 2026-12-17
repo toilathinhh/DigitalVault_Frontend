@@ -87,6 +87,21 @@ describe('Deployed Owner contract adapter — local fixtures, no live mutations'
     await api.accessLog('2', { page: 2, pageSize: 10, from: '2026-12-01T00:00:00Z', to: '2026-12-03T00:00:00Z', action: 'unsupported' })
     expect(request.mock.calls[0][3].params).toEqual({ Page: 2, PageSize: 10, From: '2026-12-01T00:00:00Z', To: '2026-12-03T00:00:00Z' })
   })
+  it('uses the real Proof of Life bounds and sends only the deployed settings DTO', async () => {
+    const { api, request } = setup({ status: 'Active' })
+    await expect(api.saveLife({ intervalDays: 29, graceDays: 30 })).rejects.toMatchObject({ status: 400 })
+    await api.saveLife({ intervalDays: 365, graceDays: 90, version: 'demo-version' })
+    expect(request).toHaveBeenCalledExactlyOnceWith('put', '/owner/proof-of-life/settings', { intervalDays: 365, graceDays: 90 })
+  })
+  it('does not silently create an asset when the caller attaches files to the JSON-only endpoint', async () => {
+    const { api, request } = setup({ id: 4, vaultId: 2 })
+    const input = { name: 'Test Asset', category: 'Other' }
+    await expect(api.createAsset('2', input, { files: [{}] })).rejects.toMatchObject({ status: 400 })
+    expect(request).not.toHaveBeenCalled()
+    const signal = new AbortController().signal
+    await api.createAsset('2', input, { signal })
+    expect(request).toHaveBeenCalledExactlyOnceWith('post', '/vaults/2/assets', { name: 'Test Asset', category: 'Other', description: null }, { signal })
+  })
   it('does not present unknown allocation or executor collections as confirmed empty', async () => {
     await expect(setup({ assets: [{ assetId: 4, totalPercentage: 100, allocations: null }] }).api.allocations('2')).rejects.toMatchObject({ code: 'OWNER_CONTRACT_MISMATCH' })
     await expect(setup({}).api.executor('2')).rejects.toMatchObject({ code: 'OWNER_CONTRACT_MISMATCH' })

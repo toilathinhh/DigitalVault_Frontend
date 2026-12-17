@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { auditActionLabel, auditEntityLabel, auditTarget } from './auditLabels'
+import { auditActionLabel, auditEntityLabel, auditTarget, ownerAuditActionLabel } from './auditLabels'
 
 // Mã lấy từ phản hồi thật của GET /me/activity (09/12/2026).
 describe('Nhãn nhật ký hoạt động', () => {
@@ -20,6 +20,11 @@ describe('Nhãn nhật ký hoạt động', () => {
     expect(auditActionLabel('LOGIN_FAILED')).toBe('LOGIN_FAILED')
     expect(auditActionLabel('Đăng nhập vào hệ thống')).toBe('Đăng nhập vào hệ thống')
     expect(auditActionLabel(undefined)).toBe('')
+  })
+
+  it('labels confirmed Owner action codes and leaves unlisted combinations neutral', () => {
+    expect(ownerAuditActionLabel('Executor.Nominated')).toBe('Chỉ định người thi hành')
+    expect(ownerAuditActionLabel('Vault.Downloaded')).toBe('Hoạt động chưa được phân loại')
   })
 
   it('auditTarget_PrefersEntityNameThenTranslatedTypeAndId', () => {

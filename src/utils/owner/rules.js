@@ -8,9 +8,11 @@ export function parsePercentage(value) {
 }
 export const canEditVault = (status) => ['Draft', 'Active', 'DRAFT', 'ACTIVE'].includes(status)
 export const canEditAsset = (vaultStatus, assetStatus) => canEditVault(vaultStatus) && assetStatus === 'Active'
-export function validateLifeSettings(intervalDays, graceDays) {
-  if (!Number.isInteger(intervalDays) || intervalDays < 7 || intervalDays > 60) return 'Chu kỳ kiểm tra phải từ 7 đến 60 ngày.'
-  if (!Number.isInteger(graceDays) || graceDays < 3 || graceDays > 30) return 'Thời gian chờ phải từ 3 đến 30 ngày.'
+export const LIFE_BOUNDS = { demo: { interval: [7, 60], grace: [3, 30] }, remote: { interval: [30, 365], grace: [7, 90] } }
+export function validateLifeSettings(intervalDays, graceDays, demo = true) {
+  const { interval: [minInterval, maxInterval], grace: [minGrace, maxGrace] } = demo ? LIFE_BOUNDS.demo : LIFE_BOUNDS.remote
+  if (!Number.isInteger(intervalDays) || intervalDays < minInterval || intervalDays > maxInterval) return `Chu kỳ kiểm tra phải từ ${minInterval} đến ${maxInterval} ngày.`
+  if (!Number.isInteger(graceDays) || graceDays < minGrace || graceDays > maxGrace) return `Thời gian chờ phải từ ${minGrace} đến ${maxGrace} ngày.`
   return ''
 }
 export const percentLabel = (points) => `${(points / 100).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%`

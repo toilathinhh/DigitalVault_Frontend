@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ownerApi } from '../../services/owner'
 import { useAuth } from '../../hooks/useAuth'
+import { USE_MOCK } from '../../utils/env'
 import { getSessionRevision } from '../../utils/tokenStorage'
 import { secretError, secretFromFields } from '../../utils/owner/secret'
 import OwnerDialog from './OwnerDialog'
@@ -43,7 +44,7 @@ function SecretEditor({ vaultId, asset, clear, onClose, onSaved }) {
   const mounted = useRef(false)
   useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
   return <OwnerDialog title={clear ? 'Xóa thông tin bí mật?' : 'Thay thông tin bí mật'} confirmLabel={clear ? 'Xác nhận xóa bí mật' : 'Lưu thông tin bí mật'} onClose={onClose} onConfirm={async () => {
-    if (!clear && !fields.length && !content) throw new Error('Nhập nội dung mật giả lập hoặc ít nhất một trường để thay thông tin bí mật.')
+    if (!clear && !fields.length && !content) throw new Error('Nhập nội dung mật hoặc ít nhất một trường để thay thông tin bí mật.')
     const invalid = !clear && validateAssetFields(asset.category, fields)
     if (invalid) throw new Error(invalid)
     const secret = clear ? {} : { ...secretFromFields(fields), ...(content ? { confidentialContent: content } : {}) }
@@ -58,7 +59,7 @@ function SecretEditor({ vaultId, asset, clear, onClose, onSaved }) {
     setFields([])
     onSaved()
   }}>
-    {clear ? <p>Toàn bộ trường bí mật của tài sản này sẽ được xóa. Thông tin hồ sơ và lời mời được giữ lại.</p> : <><p>Nhập toàn bộ thông tin mới để thay thế. Chỉ sử dụng nội dung giả lập trong mock.</p><label className="own-field">Nội dung mật giả lập<textarea autoComplete="off" maxLength={4000} value={content} onChange={e => setContent(e.target.value)} /></label><OwnerTypedSecretFields category={asset.category} fields={fields} onChange={setFields} /></>}
+    {clear ? <p>Toàn bộ trường bí mật của tài sản này sẽ được xóa. Thông tin hồ sơ và phân bổ người nhận được giữ lại.</p> : <><p>{USE_MOCK ? 'Nhập toàn bộ thông tin mới để thay thế. Chỉ sử dụng nội dung giả lập trong mock.' : 'Nhập toàn bộ thông tin mới để thay thế. Nội dung chỉ được gửi khi bạn xác nhận.'}</p><label className="own-field">{USE_MOCK ? 'Nội dung mật giả lập' : 'Nội dung mật'}<textarea autoComplete="off" maxLength={4000} value={content} onChange={e => setContent(e.target.value)} /></label><OwnerTypedSecretFields category={asset.category} fields={fields} onChange={setFields} /></>}
   </OwnerDialog>
 }
 

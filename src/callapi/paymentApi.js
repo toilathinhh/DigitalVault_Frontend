@@ -9,8 +9,8 @@ export async function listPlans() {
 }
 
 /** GET /me/subscription → MySubscriptionDto { planId, planName, isFree, maxVaults, maxStorageBytes, startDate, endDate, usage } */
-export async function getMySubscription() {
-  const res = await axiosClient.get('/me/subscription')
+export async function getMySubscription(signal) {
+  const res = await (signal ? axiosClient.get('/me/subscription', { signal }) : axiosClient.get('/me/subscription'))
   return res.data
 }
 

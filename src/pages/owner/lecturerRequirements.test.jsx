@@ -42,7 +42,7 @@ it('replaces allocation and public executor selection with email invitations, an
   await u.click(screen.getByRole('tab', { name: 'Lịch sử lời mời' }))
   expect(await screen.findByRole('cell', { name: 'Đã từ chối', exact: true })).toBeInTheDocument()
   await u.click(screen.getByRole('link', { name: 'Người thi hành', exact: true }))
-  expect(await screen.findByRole('heading', { name: 'Người thi hành', exact: true })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Trung tâm lời mời', exact: true })).toBeInTheDocument()
   expect(screen.queryByLabelText('Tìm người thi hành')).not.toBeInTheDocument()
 })
 
