@@ -5,6 +5,7 @@ import * as auth from '../../callapi/authApi'
 import { DEMO_PASSWORD, db } from '../../mocks/db'
 import { invitationDb } from '../../mocks/invitationDb'
 import { ownerDb, resetOwnerDb } from '../../mocks/ownerDb'
+import { server } from '../../mocks/server'
 import { renderApp } from '../../test/renderApp'
 import { clearPendingInvitation, savePendingInvitation } from '../../utils/invitation'
 import { saveTokens } from '../../utils/tokenStorage'
@@ -43,6 +44,8 @@ describe('Trang lời mời', () => {
   it('invitationLink_Anonymous_LoginReturnsToInvitationAndAcceptGrantsExecutor', async () => {
     seedInvitation()
     const user = userEvent.setup()
+    const calls = []
+    server.events.on('request:start', ({ request }) => calls.push(new URL(request.url).pathname))
     renderApp('/invitations?token=token-abc')
     expect(await screen.findByText('m***@example.com')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Đồng ý' })).not.toBeInTheDocument()
@@ -54,6 +57,10 @@ describe('Trang lời mời', () => {
 
     expect(await screen.findByText(/Bạn đã là người thi hành của kho/)).toBeInTheDocument()
     expect(db().users.find((u) => u.email === MINH_ANH).roles).toContain('Executor')
+    // BE không trả token mới khi đồng ý → FE phải refresh rồi mới lấy vai trò.
+    const accept = calls.findIndex((p) => p.endsWith('/accept'))
+    expect(calls.slice(accept).filter((p) => p.endsWith('/auth/refresh'))).toHaveLength(1)
+    server.events.removeAllListeners()
     expect(ownerDb().executors['1'].current).toMatchObject({ status: 'Active' })
     await user.click(screen.getByRole('link', { name: 'Vào cổng Người thi hành' }))
     await waitFor(() => expect(location()).toMatch(/^\/executor\//))

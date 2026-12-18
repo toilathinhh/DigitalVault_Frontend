@@ -4,7 +4,6 @@ import { ArrowRight, GitBranch, PackageCheck, ShieldCheck } from 'lucide-react'
 import {
   getBeneficiaryDesignations,
   getBeneficiaryInheritances,
-  getHandoverCaseTimeline,
 } from '../../callapi/beneficiaryApi'
 import InheritanceProgressTimeline from '../../components/beneficiary/InheritanceProgressTimeline'
 import Alert from '../../components/common/Alert'
@@ -12,9 +11,10 @@ import PageHeader from '../../components/common/PageHeader'
 import StatusBadge from '../../components/common/StatusBadge'
 import { translateApiError } from '../../utils/apiErrors'
 import { formatDateTime } from '../../utils/formatters'
-import { caseStatusFromTimeline, caseStatusMeta } from '../../utils/handoverStatus'
+import { caseStatusMeta } from '../../utils/handoverStatus'
+import { beneficiaryCaseStatus, beneficiaryTimeline } from '../../utils/beneficiaryTimeline'
 
-/** Trang theo dõi kho chỉ định (GET /beneficiary/designations) và tiến trình hồ sơ bàn giao (GET /beneficiary/inheritances + /timeline). */
+/** Trang theo dõi kho chỉ định (GET /beneficiary/designations) và tiến trình hồ sơ bàn giao (dựng từ GET /beneficiary/inheritances). */
 export default function BeneficiaryStatusPage() {
   const [designations, setDesignations] = useState([])
   const [cases, setCases] = useState([])
@@ -48,21 +48,13 @@ export default function BeneficiaryStatusPage() {
     })
 
     const rawCases = Array.from(map.values())
-    const timelines = await Promise.all(
-      rawCases.map((c) => getHandoverCaseTimeline(c.caseId).catch(() => [])),
-    )
-
-    const enrichedCases = rawCases.map((c, idx) => {
-      const confirmedGrants = c.grants.filter((g) => g.status === 'Received').length
-      const timeline = timelines[idx] || []
-      return {
-        ...c,
-        confirmedGrants,
-        totalGrants: c.grants.length,
-        handoverStatus: caseStatusFromTimeline(timeline),
-        timeline,
-      }
-    })
+    const enrichedCases = rawCases.map((c) => ({
+      ...c,
+      confirmedGrants: c.grants.filter((g) => g.status === 'Received').length,
+      totalGrants: c.grants.length,
+      handoverStatus: beneficiaryCaseStatus(c.grants),
+      timeline: beneficiaryTimeline(c.grants),
+    }))
 
     return { desList, enrichedCases }
   }, [])

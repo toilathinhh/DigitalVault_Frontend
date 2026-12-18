@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { Inbox } from 'lucide-react'
 import { listReceivedInvitations, respondToInvitation } from '../../callapi/invitationApi'
 import { getSessionRevision } from '../../utils/tokenStorage'
+import { AuthContext } from '../../contexts/authContextInstance'
 import { useInvitationResource } from '../../hooks/owner/useInvitationResource'
 import OwnerAsyncState from './OwnerAsyncState'
 import OwnerDialog from './OwnerDialog'
@@ -9,6 +10,7 @@ import OwnerInvitationCard from './OwnerInvitationCard'
 import styles from '../../styles/owner/CommandCenter.module.css'
 
 export default function OwnerReceivedInvitations() {
+  const auth = useContext(AuthContext)
   const resource = useInvitationResource(listReceivedInvitations)
   const revision = getSessionRevision()
   const [selected, setSelected] = useState(null)
@@ -24,6 +26,8 @@ export default function OwnerReceivedInvitations() {
       if (controller.signal.aborted || getSessionRevision() !== revision) return
       setNotice(selected.accept ? 'Đã chấp nhận lời mời.' : 'Đã từ chối lời mời.')
       resource.reload()
+      // Đồng ý làm người thi hành: xin token mới và nạp vai trò để menu Người thi hành hiện ngay.
+      if (selected.accept) await auth?.refreshUser?.().catch(() => {})
     } finally {
       if (request.current === controller) request.current = null
     }

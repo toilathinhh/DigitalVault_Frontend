@@ -87,6 +87,24 @@ describe('Quản trị — Cảnh báo bảo mật, Tích hợp dịch vụ & Nh
     expect(await within(conflictModal).findByText('Cảnh báo này đã được xử lý trước đó.')).toBeInTheDocument()
   })
 
+  it('Tích hợp dịch vụ: email chưa cấu hình hiện "Chưa cấu hình", VNPay không nằm trong lưới chung', async () => {
+    server.use(http.get('*/api/v1/admin/integrations', () => HttpResponse.json([
+      { code: 'email', displayName: 'Email delivery (SMTP)', provider: 'smtp-relay.brevo.com:587', isEnabled: true, lastCheckedAt: null, lastCheckStatus: 'NotConfigured' },
+      { code: 'vnpay', displayName: 'VNPay gateway', provider: 'VNPay', isEnabled: true, lastCheckedAt: null, lastCheckStatus: null },
+    ])))
+    const user = userEvent.setup()
+    renderApp('/login')
+    const form = await screen.findByRole('form', { name: 'Đăng nhập' })
+    await user.type(within(form).getByLabelText('Email'), 'admin@example.com')
+    await user.type(within(form).getByLabelText('Mật khẩu'), DEMO_PASSWORD)
+    await user.click(within(form).getByRole('button', { name: 'Đăng nhập' }))
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/admin/users'))
+    renderApp('/admin/integrations')
+    expect(await screen.findByText('Email delivery (SMTP)')).toBeInTheDocument()
+    expect(screen.getByText('Chưa cấu hình', { selector: '.adm-integration-row *' })).toBeInTheDocument()
+    expect(screen.queryByText('VNPay gateway')).not.toBeInTheDocument()
+  })
+
   it('Tích hợp dịch vụ: hiển thị trạng thái bật/tắt và kiểm tra kết nối trực tiếp', async () => {
     await loginAsAdminSession()
     const user = userEvent.setup()

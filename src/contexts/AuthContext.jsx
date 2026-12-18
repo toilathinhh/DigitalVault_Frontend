@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import * as authApi from '../callapi/authApi'
-import { SESSION_EXPIRED_EVENT } from '../callapi/axiosClient'
+import { SESSION_EXPIRED_EVENT, refreshAccessToken } from '../callapi/axiosClient'
 import { sortRoles } from '../utils/roleRoutes'
 import {
   clearPortalPreference, clearSession, getAccessToken, getRefreshToken, getSession, saveTokens,
@@ -104,8 +104,12 @@ export function AuthProvider({ children }) {
     [completeLogin],
   )
 
-  /** Nạp lại hồ sơ (GET /me) khi vai trò vừa đổi, ví dụ sau khi đồng ý lời mời làm người thi hành. */
+  /**
+   * Nạp lại vai trò khi vừa đổi (ví dụ sau khi đồng ý lời mời làm người thi hành). BE không trả token mới ở lệnh đồng ý
+   * nên phải POST /auth/refresh trước, rồi GET /me. Refresh lỗi thì vẫn lấy hồ sơ bằng token hiện có.
+   */
   const refreshUser = useCallback(async () => {
+    await refreshAccessToken().catch(() => {})
     const me = await authApi.getMe()
     setUser((current) => (current ? toUser(me, current.roles) : current))
   }, [])

@@ -21,6 +21,9 @@ function checkStatusMeta(status) {
   if (['degraded', 'warning', 'slow'].includes(normalized)) {
     return { label: 'Hoạt động chậm', tone: 'warning' }
   }
+  if (normalized === 'notconfigured') {
+    return { label: 'Chưa cấu hình', tone: 'warning' }
+  }
   if (['disabled', 'off', 'inactive'].includes(normalized)) {
     return { label: 'Đang tắt', tone: 'neutral' }
   }
@@ -60,7 +63,8 @@ export default function AdminIntegrationsPage() {
 
   const loading = loadState.key !== requestKey
   const error = loadState.key === requestKey ? loadState.error : ''
-  const items = loadState.key === requestKey ? loadState.items : []
+  // VNPay có API kiểm tra riêng (thẻ VnPayIntegrationCard), nút kiểm tra chung không dùng được cho nó.
+  const items = loadState.key === requestKey ? loadState.items.filter((it) => String(it.code).toLowerCase() !== 'vnpay') : []
 
   const refresh = () => {
     setCheckError('')
