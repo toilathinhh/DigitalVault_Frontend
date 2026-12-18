@@ -164,8 +164,4 @@ export async function confirmBeneficiaryReceipt(grantId, { note = '' } = {}) {
   return data
 }
 
-/** GET /handover-cases/{caseId}/timeline → HandoverTimelineDto[] */
-export async function getHandoverCaseTimeline(caseId) {
-  const { data } = await axiosClient.get(`/handover-cases/${encodeURIComponent(caseId)}/timeline`)
-  return Array.isArray(data) ? data : []
-}
+// Không có hàm lấy dòng thời gian: BE không cho Người thụ hưởng gọi /handover-cases/{id}/timeline (xem utils/beneficiaryTimeline.js).

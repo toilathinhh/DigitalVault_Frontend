@@ -290,8 +290,7 @@ export const beneficiaryHandlers = [
   http.get(TIMELINE_API, ({ request, params }) => {
     const user = userFromRequest(request)
     if (!user || !user.roles?.includes('Beneficiary')) return undefined
-    const grant = ownedReleasedGrants(user.id).find((g) => String(g.caseId) === String(params.caseId))
-    if (!grant) return undefined
-    return HttpResponse.json(grant.timeline || [])
+    if (!ownedReleasedGrants(user.id).some((g) => String(g.caseId) === String(params.caseId))) return undefined
+    return HttpResponse.json({ status: 403, title: 'Forbidden', code: 'FORBIDDEN' }, { status: 403 })
   }),
 ]

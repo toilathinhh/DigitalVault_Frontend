@@ -1,3 +1,4 @@
+import { beneficiaryCaseStatus, beneficiaryTimeline } from '../../utils/beneficiaryTimeline'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { CheckCircle2, Eye, FileText, Lock, ShieldAlert } from 'lucide-react'
@@ -6,9 +7,7 @@ import {
   formatCategoryLabel,
   getBeneficiaryDesignations,
   getBeneficiaryInheritanceDetail,
-  getBeneficiaryInheritanceDocuments,
-  getHandoverCaseTimeline,
-  getStepUpStatus,
+  getBeneficiaryInheritanceDocuments,  getStepUpStatus,
 } from '../../callapi/beneficiaryApi'
 import AssetSecretViewer from '../../components/beneficiary/AssetSecretViewer'
 import InheritanceProgressTimeline from '../../components/beneficiary/InheritanceProgressTimeline'
@@ -22,7 +21,6 @@ import StatusBadge from '../../components/common/StatusBadge'
 import { useAuth } from '../../hooks/useAuth'
 import { translateApiError } from '../../utils/apiErrors'
 import { formatDateTime, formatFileSize } from '../../utils/formatters'
-import { caseStatusFromTimeline } from '../../utils/handoverStatus'
 
 /** Trang chi tiết tài sản bàn giao: gọi đúng GET /beneficiary/inheritances/{grantId} + /documents + /content theo Swagger BE. */
 export default function BeneficiaryAssetDetailPage() {
@@ -31,7 +29,6 @@ export default function BeneficiaryAssetDetailPage() {
   const userEmail = user?.email || ''
   const [grant, setGrant] = useState(null)
   const [documents, setDocuments] = useState([])
-  const [timeline, setTimeline] = useState([])
   const [ownerName, setOwnerName] = useState('')
   const [stepUp, setStepUp] = useState(() => getStepUpStatus(userEmail))
   const [loading, setLoading] = useState(true)
@@ -54,17 +51,15 @@ export default function BeneficiaryAssetDetailPage() {
 
   const fetchAll = useCallback(async (id) => {
     const detail = await getBeneficiaryInheritanceDetail(id)
-    const [docs, designations, caseTimeline] = await Promise.all([
+    const [docs, designations] = await Promise.all([
       getBeneficiaryInheritanceDocuments(id).catch(() => []),
       getBeneficiaryDesignations().catch(() => []),
-      detail?.caseId ? getHandoverCaseTimeline(detail.caseId).catch(() => []) : Promise.resolve([]),
     ])
     const matchedVault = designations.find((d) => d.vaultId === detail.vaultId)
     return {
       detail,
       docs,
       owner: matchedVault?.ownerName || '',
-      caseTimeline,
     }
   }, [])
 
@@ -73,11 +68,10 @@ export default function BeneficiaryAssetDetailPage() {
     setErrorCode('')
     setErrorMessage('')
     try {
-      const { detail, docs, owner, caseTimeline } = await fetchAll(grantId)
+      const { detail, docs, owner } = await fetchAll(grantId)
       setGrant(detail)
       setDocuments(docs)
       setOwnerName(owner)
-      setTimeline(caseTimeline)
       setStepUp(getStepUpStatus(userEmail))
     } catch (err) {
       setGrant(null)
@@ -96,12 +90,11 @@ export default function BeneficiaryAssetDetailPage() {
   useEffect(() => {
     let active = true
     fetchAll(grantId)
-      .then(({ detail, docs, owner, caseTimeline }) => {
+      .then(({ detail, docs, owner }) => {
         if (!active) return
         setGrant(detail)
         setDocuments(docs)
         setOwnerName(owner)
-        setTimeline(caseTimeline)
         setStepUp(getStepUpStatus(userEmail))
         setErrorCode('')
         setErrorMessage('')
@@ -391,8 +384,8 @@ export default function BeneficiaryAssetDetailPage() {
             <h2 className="av-card-title">Tiến trình bàn giao</h2>
             <p className="av-card-sub mb-0">Lịch sử mở khóa từ lúc kích hoạt đến khi xác nhận biên nhận.</p>
             <InheritanceProgressTimeline
-              handoverStatus={caseStatusFromTimeline(timeline)}
-              timeline={timeline}
+              handoverStatus={beneficiaryCaseStatus(grant ? [grant] : [])}
+              timeline={beneficiaryTimeline(grant ? [{ ...grant, receivedAt: confirmedMeta?.confirmedAt || grant.receivedAt }] : [])}
             />
           </section>
         </aside>
