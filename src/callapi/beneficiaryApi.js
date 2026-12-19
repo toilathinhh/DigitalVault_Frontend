@@ -57,6 +57,10 @@ export function clearStepUpSession() {
   saveStepUpValidUntil(null)
 }
 
+export function isStepUpRequiredError(err) {
+  return Boolean(err?.code === 'STEP_UP_REQUIRED' || (err?.status === 403 && !err?.code))
+}
+
 /** Trạng thái phiên OTP 15 phút lưu trên session trình duyệt (đồng bộ theo `validUntil` BE trả ở /step-up/verify). */
 export function getStepUpStatus(channelHint = '') {
   const validUntil = readStoredValidUntil()
@@ -92,16 +96,23 @@ export async function getBeneficiaryDesignations() {
   return Array.isArray(data) ? data : []
 }
 
-/** GET /beneficiary/inheritances?Page=&PageSize= → InheritanceSummaryDtoPagedResult */
+/** GET /beneficiary/inheritances?Page=&PageSize= → InheritanceSummaryDtoPagedResult (BE yêu cầu phiên step-up hợp lệ). */
 export async function getBeneficiaryInheritances({ page = 1, pageSize = 50 } = {}) {
-  const { data } = await axiosClient.get('/beneficiary/inheritances', {
-    params: { Page: page, PageSize: pageSize },
-  })
-  return {
-    items: Array.isArray(data?.items) ? data.items : [],
-    page: data?.page ?? page,
-    pageSize: data?.pageSize ?? pageSize,
-    totalCount: data?.totalCount ?? (Array.isArray(data?.items) ? data.items.length : 0),
+  try {
+    const { data } = await axiosClient.get('/beneficiary/inheritances', {
+      params: { Page: page, PageSize: pageSize },
+    })
+    return {
+      items: Array.isArray(data?.items) ? data.items : [],
+      page: data?.page ?? page,
+      pageSize: data?.pageSize ?? pageSize,
+      totalCount: data?.totalCount ?? (Array.isArray(data?.items) ? data.items.length : 0),
+    }
+  } catch (err) {
+    if (isStepUpRequiredError(err)) {
+      clearStepUpSession()
+    }
+    throw err
   }
 }
 
@@ -110,7 +121,7 @@ export async function getBeneficiaryInheritanceDetail(grantId) {
   try {
     return (await axiosClient.get(`/beneficiary/inheritances/${encodeURIComponent(grantId)}`)).data
   } catch (err) {
-    if (err?.status === 403 && (!err?.code || err?.code === 'STEP_UP_REQUIRED')) {
+    if (isStepUpRequiredError(err)) {
       clearStepUpSession()
     }
     throw err
@@ -148,7 +159,7 @@ export async function downloadBeneficiaryDocument(grantId, documentId, docMeta =
       url,
     }
   } catch (err) {
-    if (err?.status === 403 && (!err?.code || err?.code === 'STEP_UP_REQUIRED')) {
+    if (isStepUpRequiredError(err)) {
       clearStepUpSession()
     }
     throw err

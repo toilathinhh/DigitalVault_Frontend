@@ -26,11 +26,26 @@ async function completeStepUpOtp(user, code = DEMO_OTP) {
 }
 
 describe('Cổng Người thụ hưởng (Swagger /api/v1/beneficiary/*)', () => {
-  it('hiển thị đúng danh sách tài sản được mở khóa, lọc trạng thái và ẩn tài sản chưa mở khóa hoặc của người khác (BR-24)', async () => {
+  it('khóa danh sách khi chưa có OTP (403 STEP_UP_REQUIRED), tự tải lại danh sách ngay sau khi xác thực OTP và lọc đúng (BR-24, BR-25)', async () => {
     const user = userEvent.setup()
     renderApp('/')
     await loginBeneficiary(user)
 
+    // BE thật yêu cầu step-up cho GET /beneficiary/inheritances → hiện cổng khóa OTP thân thiện, không báo lỗi đỏ
+    expect(await screen.findByText('Cần xác thực OTP để xem danh sách tài sản được hưởng')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+    // Bấm nút trên banner (không có pendingGrantId) → nhập OTP sai trước rồi nhập đúng → danh sách phải tự tải lại ngay
+    await user.click(screen.getByRole('button', { name: /Xác thực OTP ngay/i }))
+    const dialog = await completeStepUpOtp(user, '999999')
+    expect(await within(dialog).findByText(/Mã xác nhận không đúng hoặc đã hết hạn/i)).toBeInTheDocument()
+
+    const otpInput = within(dialog).getByLabelText(/Mã xác thực OTP/i)
+    await user.clear(otpInput)
+    await user.type(otpInput, DEMO_OTP)
+    await user.click(within(dialog).getByRole('button', { name: /Xác nhận OTP/i }))
+
+    // Sau khi xác thực OTP thành công, 3 tài sản mở khóa phải hiện ngay mà không cần F5
     expect(await screen.findByText('Danh mục Ví lạnh Bitcoin & Khóa khôi phục')).toBeInTheDocument()
     expect(screen.getByText('Hồ sơ Sở hữu Cổ phần & Tài khoản Chứng khoán')).toBeInTheDocument()
     expect(screen.getByText('Tài khoản Lưu trữ Gia phả & Ảnh Gia đình')).toBeInTheDocument()
@@ -53,24 +68,18 @@ describe('Cổng Người thụ hưởng (Swagger /api/v1/beneficiary/*)', () =>
     expect(screen.getByText('Hồ sơ Sở hữu Cổ phần & Tài khoản Chứng khoán')).toBeInTheDocument()
   })
 
-  it('chặn xem chi tiết khi chưa xác thực OTP (BR-25), báo lỗi OTP sai và mở khóa xem bí mật + tài liệu khi OTP đúng', async () => {
+  it('mở chi tiết tài sản sau khi xác thực OTP, che bí mật mặc định và xem trước tài liệu đính kèm', async () => {
     const user = userEvent.setup()
     renderApp('/')
     await loginBeneficiary(user)
 
+    expect(await screen.findByText('Cần xác thực OTP để xem danh sách tài sản được hưởng')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Xác thực OTP để mở khóa/i }))
+    await completeStepUpOtp(user, DEMO_OTP)
+
     expect(await screen.findByText('Hồ sơ Sở hữu Cổ phần & Tài khoản Chứng khoán')).toBeInTheDocument()
-    const actionButtons = await screen.findAllByRole('button', { name: /Xác thực & mở khóa/i })
-    await user.click(actionButtons[0])
-
-    // Thử OTP sai trước
-    const dialog = await completeStepUpOtp(user, '999999')
-    expect(await within(dialog).findByText(/Mã xác nhận không đúng hoặc đã hết hạn/i)).toBeInTheDocument()
-
-    // Nhập lại đúng OTP
-    const otpInput = within(dialog).getByLabelText(/Mã xác thực OTP/i)
-    await user.clear(otpInput)
-    await user.type(otpInput, DEMO_OTP)
-    await user.click(within(dialog).getByRole('button', { name: /Xác nhận OTP/i }))
+    const detailButtons = await screen.findAllByRole('button', { name: /Xem chi tiết tài sản/i })
+    await user.click(detailButtons[0])
 
     await waitFor(() => {
       expect(screen.getByTestId('location').textContent).toBe('/beneficiary/assets/101')
@@ -91,7 +100,7 @@ describe('Cổng Người thụ hưởng (Swagger /api/v1/beneficiary/*)', () =>
     expect(within(previewDialog).getByText(/BIÊN BẢN HƯỚNG DẪN TIẾP NHẬN TÀI SẢN SỐ/i)).toBeInTheDocument()
   })
 
-  it('hiển thị kho được chỉ định (/designations) + timeline và bảo vệ tuyến chi tiết theo BR-25', async () => {
+  it('hiển thị kho được chỉ định (/designations) ngay cả khi chưa OTP, mở khóa tiến trình khi xác thực OTP và bảo vệ tuyến chi tiết (BR-25)', async () => {
     const user = userEvent.setup()
     renderApp('/')
     await loginBeneficiary(user)
@@ -100,13 +109,30 @@ describe('Cổng Người thụ hưởng (Swagger /api/v1/beneficiary/*)', () =>
     await waitFor(() => {
       expect(screen.getByTestId('location').textContent).toBe('/beneficiary/status')
     })
+    // /designations không cần OTP nên vẫn hiển thị kho chỉ định
     expect(await screen.findByText('Kho Dự phòng Chờ thẩm định')).toBeInTheDocument()
+    expect(await screen.findByText('Cần xác thực OTP để xem tiến trình chi tiết hồ sơ bàn giao')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Xác thực OTP để mở khóa/i }))
+    await completeStepUpOtp(user, DEMO_OTP)
+
     expect(await screen.findByText(/MÃ HỒ SƠ: HS-2026-003/i)).toBeInTheDocument()
 
+    // Kiểm tra cổng khóa trực tiếp trên trang chi tiết khi phiên OTP chưa có (xóa sessionStorage giả lập hết phiên)
     const openDetailLinks = await screen.findAllByRole('link', { name: /Mở chi tiết/i })
     await user.click(openDetailLinks[0])
 
-    // Chưa có phiên OTP → hiển thị cổng khóa BR-25 ngay trên trang chi tiết
+    expect(await screen.findByText('Hướng dẫn tiếp nhận từ chủ sở hữu')).toBeInTheDocument()
+  })
+
+  it('hiển thị cổng khóa BR-25 khi mở thẳng tuyến chi tiết tài sản chưa có OTP và mở khóa sau khi xác thực', async () => {
+    const user = userEvent.setup()
+    renderApp('/beneficiary/assets/101')
+    const form = await screen.findByRole('form', { name: 'Đăng nhập' })
+    await user.type(within(form).getByLabelText('Email'), 'beneficiary@example.com')
+    await user.type(within(form).getByLabelText('Mật khẩu'), DEMO_PASSWORD)
+    await user.click(within(form).getByRole('button', { name: 'Đăng nhập' }))
+
     expect(await screen.findByText('Cần xác thực OTP trước khi xem tài sản')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /Xác thực OTP để mở khóa/i }))
     await completeStepUpOtp(user, DEMO_OTP)
@@ -125,7 +151,7 @@ describe('Cổng Người thụ hưởng (Swagger /api/v1/beneficiary/*)', () =>
     expect(await screen.findByText('Không tìm thấy tài sản bàn giao')).toBeInTheDocument()
   })
 
-  it('ghi nhận từng biên nhận qua POST /inheritances/{grantId}/receipt mà không tự hoàn tất hồ sơ', async () => {
+  it('mở khóa trang Biên nhận bằng OTP và ghi nhận từng biên nhận mà không tự hoàn tất hồ sơ', async () => {
     const user = userEvent.setup()
     renderApp('/')
     await loginBeneficiary(user)
@@ -134,6 +160,10 @@ describe('Cổng Người thụ hưởng (Swagger /api/v1/beneficiary/*)', () =>
     await waitFor(() => {
       expect(screen.getByTestId('location').textContent).toBe('/beneficiary/receipts')
     })
+
+    expect(await screen.findByText('Cần xác thực OTP để xem và xác nhận biên nhận bàn giao')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Xác thực OTP để mở khóa/i }))
+    await completeStepUpOtp(user, DEMO_OTP)
 
     expect(await screen.findByText('GRT-#101')).toBeInTheDocument()
     expect(screen.getByText('GRT-#102')).toBeInTheDocument()
