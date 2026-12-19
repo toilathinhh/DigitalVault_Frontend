@@ -1,14 +1,20 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, GitBranch, PackageCheck, ShieldCheck } from 'lucide-react'
+import { ArrowRight, GitBranch, Lock, PackageCheck, ShieldCheck } from 'lucide-react'
 import {
+  STEP_UP_UPDATED_EVENT,
   getBeneficiaryDesignations,
   getBeneficiaryInheritances,
+  getStepUpStatus,
+  isStepUpRequiredError,
 } from '../../callapi/beneficiaryApi'
 import InheritanceProgressTimeline from '../../components/beneficiary/InheritanceProgressTimeline'
+import StepUpOtpModal from '../../components/beneficiary/StepUpOtpModal'
+import StepUpStatusBanner from '../../components/beneficiary/StepUpStatusBanner'
 import Alert from '../../components/common/Alert'
 import PageHeader from '../../components/common/PageHeader'
 import StatusBadge from '../../components/common/StatusBadge'
+import { useAuth } from '../../hooks/useAuth'
 import { translateApiError } from '../../utils/apiErrors'
 import { formatDateTime } from '../../utils/formatters'
 import { caseStatusMeta } from '../../utils/handoverStatus'
@@ -16,20 +22,33 @@ import { beneficiaryCaseStatus, beneficiaryTimeline } from '../../utils/benefici
 
 /** Trang theo dõi kho chỉ định (GET /beneficiary/designations) và tiến trình hồ sơ bàn giao (dựng từ GET /beneficiary/inheritances). */
 export default function BeneficiaryStatusPage() {
+  const { user } = useAuth()
+  const userEmail = user?.email || ''
   const [designations, setDesignations] = useState([])
   const [cases, setCases] = useState([])
+  const [stepUp, setStepUp] = useState(() => getStepUpStatus(userEmail))
+  const [stepUpRequired, setStepUpRequired] = useState(false)
+  const [otpModalOpen, setOtpModalOpen] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   const fetchStatus = useCallback(async () => {
-    const [desList, inheritRes] = await Promise.all([
-      getBeneficiaryDesignations(),
-      getBeneficiaryInheritances({ page: 1, pageSize: 100 }),
-    ])
+    // /beneficiary/designations không cần OTP, còn /beneficiary/inheritances yêu cầu step-up trên BE thật.
+    const desList = await getBeneficiaryDesignations()
     const ownerByVault = {}
     desList.forEach((d) => {
       ownerByVault[d.vaultId] = d.ownerName
     })
+
+    let inheritRes
+    try {
+      inheritRes = await getBeneficiaryInheritances({ page: 1, pageSize: 100 })
+    } catch (err) {
+      if (isStepUpRequiredError(err)) {
+        return { desList, enrichedCases: [], needsStepUp: true }
+      }
+      throw err
+    }
 
     const map = new Map()
     ;(inheritRes.items || []).forEach((g) => {
@@ -56,28 +75,32 @@ export default function BeneficiaryStatusPage() {
       timeline: beneficiaryTimeline(c.grants),
     }))
 
-    return { desList, enrichedCases }
+    return { desList, enrichedCases, needsStepUp: false }
   }, [])
 
-  const reload = () => {
+  const reload = useCallback(() => {
     setLoading(true)
     setError('')
     fetchStatus()
-      .then(({ desList, enrichedCases }) => {
+      .then(({ desList, enrichedCases, needsStepUp }) => {
         setDesignations(desList)
         setCases(enrichedCases)
+        setStepUpRequired(needsStepUp)
+        setStepUp(getStepUpStatus(userEmail))
       })
       .catch((err) => setError(translateApiError(err)))
       .finally(() => setLoading(false))
-  }
+  }, [fetchStatus, userEmail])
 
   useEffect(() => {
     let active = true
     fetchStatus()
-      .then(({ desList, enrichedCases }) => {
+      .then(({ desList, enrichedCases, needsStepUp }) => {
         if (!active) return
         setDesignations(desList)
         setCases(enrichedCases)
+        setStepUpRequired(needsStepUp)
+        setStepUp(getStepUpStatus(userEmail))
         setError('')
       })
       .catch((err) => {
@@ -90,7 +113,13 @@ export default function BeneficiaryStatusPage() {
     return () => {
       active = false
     }
-  }, [fetchStatus])
+  }, [fetchStatus, userEmail])
+
+  useEffect(() => {
+    const onUpdated = () => setStepUp(getStepUpStatus(userEmail))
+    window.addEventListener(STEP_UP_UPDATED_EVENT, onUpdated)
+    return () => window.removeEventListener(STEP_UP_UPDATED_EVENT, onUpdated)
+  }, [userEmail])
 
   return (
     <div className="av-page">
@@ -104,6 +133,8 @@ export default function BeneficiaryStatusPage() {
           </Link>
         }
       />
+
+      <StepUpStatusBanner stepUp={stepUp} loading={loading} onOpenStepUp={() => setOtpModalOpen(true)} />
 
       {error && (
         <div className="mb-4">
@@ -149,7 +180,23 @@ export default function BeneficiaryStatusPage() {
             </section>
           )}
 
-          {cases.length === 0 ? (
+          {stepUpRequired ? (
+            <div className="av-gate-card">
+              <span className="av-icon-tile mx-auto mb-3">
+                <Lock size={24} aria-hidden="true" />
+              </span>
+              <h2 style={{ fontSize: 22, fontWeight: 700, color: 'var(--av-text)' }}>
+                Cần xác thực OTP để xem tiến trình chi tiết hồ sơ bàn giao
+              </h2>
+              <p className="mt-2 mb-4" style={{ fontSize: 15, color: 'var(--av-text-soft)', lineHeight: 1.65 }}>
+                Hoàn tất xác thực mã OTP gửi tới email đã đăng ký để tải danh sách hồ sơ bàn giao và trạng thái tiếp nhận tài sản của bạn.
+              </p>
+              <button type="button" className="av-btn is-sm" onClick={() => setOtpModalOpen(true)}>
+                <Lock size={16} aria-hidden="true" />
+                <span>Xác thực OTP để mở khóa</span>
+              </button>
+            </div>
+          ) : cases.length === 0 ? (
             <div className="av-panel av-empty">
               <span className="av-icon-tile">
                 <GitBranch size={22} aria-hidden="true" />
@@ -210,6 +257,17 @@ export default function BeneficiaryStatusPage() {
           )}
         </div>
       )}
+
+      <StepUpOtpModal
+        show={otpModalOpen}
+        onHide={() => setOtpModalOpen(false)}
+        channelHint={user?.email || stepUp?.channelHint}
+        onVerified={(status) => {
+          setStepUp(status)
+          setStepUpRequired(false)
+          reload()
+        }}
+      />
     </div>
   )
 }

@@ -158,6 +158,15 @@ export const beneficiaryHandlers = [
     const auth = requireBeneficiaryUser(request)
     if (auth.error) return auth.error
 
+    const session = activeStepUpSession(auth.user.id)
+    if (!session) {
+      return jsonError(
+        403,
+        'Phiên xác thực bổ sung chưa kích hoạt hoặc đã hết hạn. Vui lòng xác thực OTP để tiếp tục.',
+        'STEP_UP_REQUIRED',
+      )
+    }
+
     const url = new URL(request.url)
     const page = Math.max(1, Number(url.searchParams.get('Page') || url.searchParams.get('page') || 1))
     const pageSize = Math.max(1, Math.min(100, Number(url.searchParams.get('PageSize') || url.searchParams.get('pageSize') || 20)))
