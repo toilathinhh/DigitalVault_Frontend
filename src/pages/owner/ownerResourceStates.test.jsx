@@ -11,7 +11,7 @@ it.each([-48, 48])('does not move the service clock when the browser clock shift
 it('waits for asset options before showing document controls', async () => {
   const { v } = await prepareOwner(); const data = await api.assetOptions(v.id); let resolve
   vi.spyOn(api, 'assetOptions').mockImplementation(() => new Promise(r => { resolve = r }))
-  renderApp('/owner/assets?tab=documents'); await screen.findByRole('heading', { name: 'Tài liệu pháp lý' })
+  renderApp('/owner/assets?tab=documents'); await screen.findByRole('heading', { name: 'Tài liệu tài sản' })
   expect(screen.queryByLabelText('Chọn tài liệu')).not.toBeInTheDocument()
   await act(async () => resolve(data)); expect(await screen.findByLabelText('Chọn tài liệu')).toBeInTheDocument()
 })

@@ -118,7 +118,7 @@ export function createDeployedOwnerApi(request) {
     assetOptions: (v, signal) => collect(assetPath(v), asset, signal),
     asset: (v, a, signal) => get(assetPath(v, a), undefined, signal).then(asset),
     createAsset: async (v, input, options = {}) => {
-      if (options.files?.length) throw invalid('Tạo tài sản trước, sau đó tải tài liệu ở mục Tài liệu pháp lý.')
+      if (options.files?.length) throw invalid('Tạo tài sản trước, sau đó tải tài liệu ở mục Tài liệu tài sản.')
       const body = metadata(input, true)
       return asset(await (options.signal ? request('post', assetPath(v), body, { signal: options.signal }) : write('post', assetPath(v), body)))
     },

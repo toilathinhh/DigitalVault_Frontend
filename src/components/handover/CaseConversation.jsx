@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { Download, MessagesSquare, Paperclip, RotateCcw, Send, X } from 'lucide-react'
+import { Download, MessagesSquare, Paperclip, Send, X } from 'lucide-react'
 import * as conversationApi from '../../callapi/conversationApi'
 import { subscribeConversation } from '../../callapi/conversationHub'
 import { useAuth } from '../../hooks/useAuth'
@@ -200,14 +200,6 @@ export default function CaseConversation({ caseId, status, downloadAttachment, a
       <div className="hc-chat-head">
         <h2 id={titleId} className="ex-panel-title mb-0">{title}</h2>
         <div className="hc-chat-tools">
-          <button
-            type="button"
-            className="av-ghost-btn is-sm"
-            onClick={() => { stickToBottom.current = true; loadLatest() }}
-            disabled={loading}
-          >
-            <RotateCcw size={14} aria-hidden="true" /> Làm mới
-          </button>
           {onClose && (
             <button type="button" className="hc-icon-btn" onClick={onClose} aria-label="Đóng khung trao đổi">
               <X size={18} aria-hidden="true" />
