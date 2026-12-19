@@ -30,6 +30,8 @@ function checkStatusMeta(status) {
   return { label: 'Lỗi kết nối', tone: 'danger' }
 }
 
+const HIDDEN_CODES = ['vnpay', 'email']
+
 /** /admin/integrations — Danh sách tích hợp dịch vụ bên ngoài và kiểm tra kết nối (GET /admin/integrations, POST /{code}/check). */
 export default function AdminIntegrationsPage() {
   const [reloadTick, setReloadTick] = useState(0)
@@ -63,8 +65,8 @@ export default function AdminIntegrationsPage() {
 
   const loading = loadState.key !== requestKey
   const error = loadState.key === requestKey ? loadState.error : ''
-  // VNPay có API kiểm tra riêng (thẻ VnPayIntegrationCard), nút kiểm tra chung không dùng được cho nó.
-  const items = loadState.key === requestKey ? loadState.items.filter((it) => String(it.code).toLowerCase() !== 'vnpay') : []
+  // VNPay đã có thẻ riêng (VnPayIntegrationCard); thẻ email nhóm không dùng trên web.
+  const items = loadState.key === requestKey ? loadState.items.filter((it) => !HIDDEN_CODES.includes(String(it.code).toLowerCase())) : []
 
   const refresh = () => {
     setCheckError('')

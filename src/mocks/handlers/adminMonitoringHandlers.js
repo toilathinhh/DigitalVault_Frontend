@@ -85,9 +85,9 @@ function createInitialState() {
     ],
     integrations: [
       {
-        code: 'SMTP_EMAIL',
-        displayName: 'Dịch vụ gửi Email & OTP (SMTP)',
-        provider: 'SendGrid / SMTP Relay',
+        code: 'email',
+        displayName: 'Email delivery (SMTP)',
+        provider: 'smtp-relay.brevo.com:587',
         isEnabled: true,
         lastCheckedAt: hoursAgo(2),
         lastCheckStatus: 'Healthy',

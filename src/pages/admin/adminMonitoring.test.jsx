@@ -87,9 +87,10 @@ describe('Quản trị — Cảnh báo bảo mật, Tích hợp dịch vụ & Nh
     expect(await within(conflictModal).findByText('Cảnh báo này đã được xử lý trước đó.')).toBeInTheDocument()
   })
 
-  it('Tích hợp dịch vụ: email chưa cấu hình hiện "Chưa cấu hình", VNPay không nằm trong lưới chung', async () => {
+  it('Tích hợp dịch vụ: trạng thái NotConfigured hiện "Chưa cấu hình"; email và VNPay không nằm trong lưới chung', async () => {
     server.use(http.get('*/api/v1/admin/integrations', () => HttpResponse.json([
-      { code: 'email', displayName: 'Email delivery (SMTP)', provider: 'smtp-relay.brevo.com:587', isEnabled: true, lastCheckedAt: null, lastCheckStatus: 'NotConfigured' },
+      { code: 'email', displayName: 'Email delivery (SMTP)', provider: 'smtp-relay.brevo.com:587', isEnabled: true, lastCheckedAt: null, lastCheckStatus: 'Healthy' },
+      { code: 'EKYC_PROVIDER', displayName: 'eKYC', provider: 'VNPT', isEnabled: true, lastCheckedAt: null, lastCheckStatus: 'NotConfigured' },
       { code: 'vnpay', displayName: 'VNPay gateway', provider: 'VNPay', isEnabled: true, lastCheckedAt: null, lastCheckStatus: null },
     ])))
     const user = userEvent.setup()
@@ -100,7 +101,8 @@ describe('Quản trị — Cảnh báo bảo mật, Tích hợp dịch vụ & Nh
     await user.click(within(form).getByRole('button', { name: 'Đăng nhập' }))
     await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/admin/users'))
     renderApp('/admin/integrations')
-    expect(await screen.findByText('Email delivery (SMTP)')).toBeInTheDocument()
+    expect(await screen.findByText('eKYC')).toBeInTheDocument()
+    expect(screen.queryByText('Email delivery (SMTP)')).not.toBeInTheDocument()
     expect(screen.getByText('Chưa cấu hình', { selector: '.adm-integration-row *' })).toBeInTheDocument()
     expect(screen.queryByText('VNPay gateway')).not.toBeInTheDocument()
   })
@@ -112,17 +114,17 @@ describe('Quản trị — Cảnh báo bảo mật, Tích hợp dịch vụ & Nh
     renderApp('/admin/integrations')
 
     const listRegion = await screen.findByRole('region', { name: 'Danh sách tích hợp dịch vụ' })
-    expect(within(listRegion).getByText('Dịch vụ gửi Email & OTP (SMTP)')).toBeInTheDocument()
+    expect(within(listRegion).queryByText('Email delivery (SMTP)')).not.toBeInTheDocument()
     expect(within(listRegion).getByText('Sao lưu mã hóa đám mây')).toBeInTheDocument()
 
-    // Kiểm tra kết nối dịch vụ đang bật (SMTP_EMAIL) -> thành công
+    // Kiểm tra kết nối dịch vụ đang bật (eKYC) -> thành công
     const checkButtons = within(listRegion).getAllByRole('button', { name: 'Kiểm tra kết nối' })
     await user.click(checkButtons[0])
     expect(await screen.findByText('Kiểm tra kết nối thành công')).toBeInTheDocument()
     expect(screen.getByText(/độ trễ 42ms/i)).toBeInTheDocument()
 
     // Kiểm tra kết nối dịch vụ đang tắt (CLOUD_BACKUP) -> thất bại rõ ràng
-    await user.click(checkButtons[3])
+    await user.click(checkButtons[2])
     expect(await screen.findByText('Kiểm tra kết nối thất bại')).toBeInTheDocument()
     expect(screen.getByText(/hiện đang tắt cấu hình/i)).toBeInTheDocument()
   })

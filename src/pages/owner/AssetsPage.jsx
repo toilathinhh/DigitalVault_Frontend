@@ -35,7 +35,7 @@ export default function AssetsPage() {
   const query = (name, value) => { const next = new URLSearchParams(params); next.set(name, value); if (name !== 'page') next.set('page', '1'); setParams(next, { replace: name === 'search' }) }
   const tab = params.get('tab') === 'documents'
   return <>
-    <div className="own-tabs"><button aria-pressed={!tab} onClick={() => query('tab', '')}>Tài sản</button><button aria-pressed={tab} onClick={() => query('tab', 'documents')}>Tài liệu pháp lý</button></div>
+    <div className="own-tabs"><button aria-pressed={!tab} onClick={() => query('tab', '')}>Tài sản</button><button aria-pressed={tab} onClick={() => query('tab', 'documents')}>Tài liệu tài sản</button></div>
     {tab ? <DocumentsPage /> : <>
       <header className="own-heading"><div><span className="own-eyebrow">HỒ SƠ CỦA BẠN</span><h1><PageIcon />Kho tài sản số</h1><p>Tổ chức hồ sơ, rà soát người nhận và chuẩn bị kế hoạch bàn giao.</p></div><button className="own-btn" disabled={!vaultId || !canEditVault(vault?.status)} onClick={() => navigate(`/owner/assets/vaults/${vaultId}/assets/new`)}><Plus size={17} />Thêm tài sản</button></header>
       {!vaultId ? <section className="own-panel own-state"><Wallet /><h2>Bắt đầu từ một kho lưu trữ</h2><p>Tạo kho trước khi thêm tài sản và mời người nhận.</p><Link className="own-btn" to="/owner/assets/vaults">Quản lý kho</Link></section> : <>
