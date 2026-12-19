@@ -34,7 +34,8 @@ function pagedResult(items, url) {
 }
 
 const summaryOf = (c) => {
-  const { vaultDescription: _d, vaultHandoverInstructions: _i, assets: _a, documents: _doc, reviews: _r, timeline: _t, ...summary } = c
+  const { vaultDescription: _d, vaultHandoverInstructions: _i, assets: _a, documents: _doc, reviews: _r, timeline: _t,
+    ownerLastProofOfLifeAt: _l, ownerProofOfLifeDueAt: _u, ownerProofOfLifeStatus: _s, ownerProofOfLifeOverdueDays: _o, ...summary } = c
   return summary
 }
 

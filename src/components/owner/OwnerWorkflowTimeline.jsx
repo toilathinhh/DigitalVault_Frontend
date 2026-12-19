@@ -1,6 +1,7 @@
 import { Archive, Check, Clock3, FileCheck2, FileSearch, FolderOpen, GitBranch, LockKeyhole, Scale, ShieldAlert, UserRoundCheck } from 'lucide-react'
 import StatusBadge from '../common/StatusBadge'
 import { dateLabel } from '../../utils/owner/rules'
+import { caseReasonText } from '../../utils/systemMessages'
 import { ownerStatusLabel, ownerTimelineLabel } from '../../pages/owner/labels'
 import styles from '../../styles/owner/CommandCenter.module.css'
 
@@ -66,7 +67,7 @@ export default function OwnerWorkflowTimeline({ events, record }) {
             </div>
             <p className={styles.sectionHint}><time dateTime={event.occurredAt || undefined}>{dateLabel(event.occurredAt)}</time>{event.actorName && <> · {event.actorName}</>}</p>
             {event.toStatus && <p className={styles.timelineDetail}>{ownerStatusLabel(event.toStatus)}</p>}
-            {event.reason && <p className={styles.timelineDetail}>{event.reason}</p>}
+            {event.reason && <p className={styles.timelineDetail}>{caseReasonText(event.reason)}</p>}
           </div>
         </li>
       })}
