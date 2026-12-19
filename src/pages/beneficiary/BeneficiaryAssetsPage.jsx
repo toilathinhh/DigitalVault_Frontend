@@ -7,6 +7,7 @@ import {
   getBeneficiaryDesignations,
   getBeneficiaryInheritances,
   getStepUpStatus,
+  isStepUpRequiredError,
 } from '../../callapi/beneficiaryApi'
 import StepUpOtpModal from '../../components/beneficiary/StepUpOtpModal'
 import StepUpStatusBanner from '../../components/beneficiary/StepUpStatusBanner'
@@ -28,6 +29,7 @@ export default function BeneficiaryAssetsPage() {
   const [statusFilter, setStatusFilter] = useState('')
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
+  const [stepUpRequired, setStepUpRequired] = useState(false)
   const [error, setError] = useState('')
   const [otpModalOpen, setOtpModalOpen] = useState(false)
   const [pendingGrantId, setPendingGrantId] = useState('')
@@ -46,9 +48,18 @@ export default function BeneficiaryAssetsPage() {
       })
       setItems(inheritRes.items || [])
       setOwnerByVaultId(owners)
+      setStepUpRequired(false)
       setStepUp(getStepUpStatus(userEmail))
     } catch (err) {
-      setError(translateApiError(err))
+      if (isStepUpRequiredError(err)) {
+        setItems([])
+        setStepUpRequired(true)
+        setError('')
+        setStepUp(getStepUpStatus(userEmail))
+      } else {
+        setStepUpRequired(false)
+        setError(translateApiError(err))
+      }
     } finally {
       setLoading(false)
     }
@@ -68,12 +79,21 @@ export default function BeneficiaryAssetsPage() {
         })
         setItems(inheritRes.items || [])
         setOwnerByVaultId(owners)
+        setStepUpRequired(false)
         setStepUp(getStepUpStatus(userEmail))
         setError('')
       })
       .catch((err) => {
         if (!active) return
-        setError(translateApiError(err))
+        if (isStepUpRequiredError(err)) {
+          setItems([])
+          setStepUpRequired(true)
+          setError('')
+          setStepUp(getStepUpStatus(userEmail))
+        } else {
+          setStepUpRequired(false)
+          setError(translateApiError(err))
+        }
       })
       .finally(() => {
         if (active) setLoading(false)
@@ -125,7 +145,10 @@ export default function BeneficiaryAssetsPage() {
       const targetId = pendingGrantId
       setPendingGrantId('')
       navigate(`/beneficiary/assets/${targetId}`)
+      return
     }
+    setStepUpRequired(false)
+    loadAssets({ keepLoading: true })
   }
 
   return (
@@ -150,52 +173,56 @@ export default function BeneficiaryAssetsPage() {
         }}
       />
 
-      <div className="av-stat-grid">
-        <div className="av-stat-card">
-          <span className="av-stat-label">Tổng phần tài sản mở khóa</span>
-          <strong className="av-stat-value">{stats.total}</strong>
-          <span className="av-stat-sub">Đã qua thẩm định và cấp quyền</span>
-        </div>
-        <div className="av-stat-card">
-          <span className="av-stat-label">Chờ xác nhận nhận</span>
-          <strong className="av-stat-value">{stats.pendingReceipt}</strong>
-          <span className="av-stat-sub">Cần kiểm tra tài liệu và xác nhận</span>
-        </div>
-        <div className="av-stat-card">
-          <span className="av-stat-label">Đã nhận bàn giao</span>
-          <strong className="av-stat-value">{stats.received}</strong>
-          <span className="av-stat-sub">Đã lưu biên nhận hoàn tất</span>
-        </div>
-      </div>
-
-      <div className="av-toolbar">
-        <div className="av-toolbar-meta">
-          Hiển thị <strong>{filteredItems.length}</strong> phần tài sản phù hợp
-        </div>
-        <div className="av-toolbar-controls">
-          <div className="av-search-wrap">
-            <Search size={16} aria-hidden="true" />
-            <input
-              type="search"
-              className="av-input"
-              placeholder="Tìm tên tài sản, mã hồ sơ, kho di sản..."
-              aria-label="Tìm kiếm tài sản được hưởng"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
+      {!stepUpRequired && (
+        <>
+          <div className="av-stat-grid">
+            <div className="av-stat-card">
+              <span className="av-stat-label">Tổng phần tài sản mở khóa</span>
+              <strong className="av-stat-value">{stats.total}</strong>
+              <span className="av-stat-sub">Đã qua thẩm định và cấp quyền</span>
+            </div>
+            <div className="av-stat-card">
+              <span className="av-stat-label">Chờ xác nhận nhận</span>
+              <strong className="av-stat-value">{stats.pendingReceipt}</strong>
+              <span className="av-stat-sub">Cần kiểm tra tài liệu và xác nhận</span>
+            </div>
+            <div className="av-stat-card">
+              <span className="av-stat-label">Đã nhận bàn giao</span>
+              <strong className="av-stat-value">{stats.received}</strong>
+              <span className="av-stat-sub">Đã lưu biên nhận hoàn tất</span>
+            </div>
           </div>
-          <select
-            className="av-input av-toolbar-select"
-            aria-label="Lọc theo trạng thái tiếp nhận"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-          >
-            <option value="">Tất cả trạng thái</option>
-            <option value="In_Progress">Chờ xác nhận nhận</option>
-            <option value="Received">Đã nhận bàn giao</option>
-          </select>
-        </div>
-      </div>
+
+          <div className="av-toolbar">
+            <div className="av-toolbar-meta">
+              Hiển thị <strong>{filteredItems.length}</strong> phần tài sản phù hợp
+            </div>
+            <div className="av-toolbar-controls">
+              <div className="av-search-wrap">
+                <Search size={16} aria-hidden="true" />
+                <input
+                  type="search"
+                  className="av-input"
+                  placeholder="Tìm tên tài sản, mã hồ sơ, kho di sản..."
+                  aria-label="Tìm kiếm tài sản được hưởng"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+              <select
+                className="av-input av-toolbar-select"
+                aria-label="Lọc theo trạng thái tiếp nhận"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+              >
+                <option value="">Tất cả trạng thái</option>
+                <option value="In_Progress">Chờ xác nhận nhận</option>
+                <option value="Received">Đã nhận bàn giao</option>
+              </select>
+            </div>
+          </div>
+        </>
+      )}
 
       {error && (
         <div className="mb-4">
@@ -213,6 +240,29 @@ export default function BeneficiaryAssetsPage() {
             <div className="av-skeleton-line" />
             <div className="av-skeleton-line" />
           </div>
+        </div>
+      ) : stepUpRequired ? (
+        <div className="av-gate-card">
+          <span className="av-icon-tile mx-auto mb-3">
+            <Lock size={24} aria-hidden="true" />
+          </span>
+          <h2 style={{ fontSize: 22, fontWeight: 700, color: 'var(--av-text)' }}>
+            Cần xác thực OTP để xem danh sách tài sản được hưởng
+          </h2>
+          <p className="mt-2 mb-4" style={{ fontSize: 15, color: 'var(--av-text-soft)', lineHeight: 1.65 }}>
+            Để bảo vệ quyền riêng tư và tài sản số được bàn giao, vui lòng xác nhận mã OTP gửi tới email đã đăng ký. Sau khi xác thực thành công, danh sách tài sản mở khóa sẽ tự động hiển thị ngay tại đây.
+          </p>
+          <button
+            type="button"
+            className="av-btn is-sm"
+            onClick={() => {
+              setPendingGrantId('')
+              setOtpModalOpen(true)
+            }}
+          >
+            <Lock size={16} aria-hidden="true" />
+            <span>Xác thực OTP để mở khóa</span>
+          </button>
         </div>
       ) : filteredItems.length === 0 ? (
         <div className="av-panel av-empty">

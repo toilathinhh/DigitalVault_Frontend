@@ -1,23 +1,34 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { CheckCircle2, FileCheck2, Search } from 'lucide-react'
+import { CheckCircle2, FileCheck2, Lock, Search } from 'lucide-react'
 import {
+  STEP_UP_UPDATED_EVENT,
   formatCategoryLabel,
   getBeneficiaryDesignations,
   getBeneficiaryInheritances,
+  getStepUpStatus,
+  isStepUpRequiredError,
 } from '../../callapi/beneficiaryApi'
 import ReceiptDetailModal from '../../components/beneficiary/ReceiptDetailModal'
+import StepUpOtpModal from '../../components/beneficiary/StepUpOtpModal'
+import StepUpStatusBanner from '../../components/beneficiary/StepUpStatusBanner'
 import Alert from '../../components/common/Alert'
 import DataTable from '../../components/common/DataTable'
 import PageHeader from '../../components/common/PageHeader'
 import StatusBadge from '../../components/common/StatusBadge'
+import { useAuth } from '../../hooks/useAuth'
 import { translateApiError } from '../../utils/apiErrors'
 import { formatDateTime } from '../../utils/formatters'
 
 /** Trang quản lý biên nhận và xác nhận hoàn tất bàn giao tài sản số (GET /beneficiary/inheritances + POST /receipt). */
 export default function BeneficiaryReceiptsPage() {
+  const { user } = useAuth()
+  const userEmail = user?.email || ''
   const [items, setItems] = useState([])
   const [ownerByVaultId, setOwnerByVaultId] = useState({})
   const [receiptDetailsByGrant, setReceiptDetailsByGrant] = useState({})
+  const [stepUp, setStepUp] = useState(() => getStepUpStatus(userEmail))
+  const [stepUpRequired, setStepUpRequired] = useState(false)
+  const [otpModalOpen, setOtpModalOpen] = useState(false)
   const [statusFilter, setStatusFilter] = useState('')
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
@@ -39,12 +50,22 @@ export default function BeneficiaryReceiptsPage() {
       })
       setItems(inheritRes.items || [])
       setOwnerByVaultId(owners)
+      setStepUpRequired(false)
+      setStepUp(getStepUpStatus(userEmail))
     } catch (err) {
-      setError(translateApiError(err))
+      if (isStepUpRequiredError(err)) {
+        setItems([])
+        setStepUpRequired(true)
+        setError('')
+        setStepUp(getStepUpStatus(userEmail))
+      } else {
+        setStepUpRequired(false)
+        setError(translateApiError(err))
+      }
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [userEmail])
 
   useEffect(() => {
     let active = true
@@ -60,11 +81,21 @@ export default function BeneficiaryReceiptsPage() {
         })
         setItems(inheritRes.items || [])
         setOwnerByVaultId(owners)
+        setStepUpRequired(false)
+        setStepUp(getStepUpStatus(userEmail))
         setError('')
       })
       .catch((err) => {
         if (!active) return
-        setError(translateApiError(err))
+        if (isStepUpRequiredError(err)) {
+          setItems([])
+          setStepUpRequired(true)
+          setError('')
+          setStepUp(getStepUpStatus(userEmail))
+        } else {
+          setStepUpRequired(false)
+          setError(translateApiError(err))
+        }
       })
       .finally(() => {
         if (active) setLoading(false)
@@ -72,7 +103,13 @@ export default function BeneficiaryReceiptsPage() {
     return () => {
       active = false
     }
-  }, [])
+  }, [userEmail])
+
+  useEffect(() => {
+    const onUpdated = () => setStepUp(getStepUpStatus(userEmail))
+    window.addEventListener(STEP_UP_UPDATED_EVENT, onUpdated)
+    return () => window.removeEventListener(STEP_UP_UPDATED_EVENT, onUpdated)
+  }, [userEmail])
 
   const enrichedItems = useMemo(() => {
     return items.map((it) => {
@@ -194,72 +231,105 @@ export default function BeneficiaryReceiptsPage() {
 
       {banner && <Alert variant="success">{banner}</Alert>}
 
-      <div className="av-stat-grid">
-        <div className="av-stat-card">
-          <span className="av-stat-label">Tổng biên nhận</span>
-          <strong className="av-stat-value">{stats.total}</strong>
-          <span className="av-stat-sub">Biên nhận thuộc quyền của bạn</span>
-        </div>
-        <div className="av-stat-card">
-          <span className="av-stat-label">Chờ xác nhận</span>
-          <strong className="av-stat-value">{stats.pending}</strong>
-          <span className="av-stat-sub">Cần xác nhận sau khi kiểm tra</span>
-        </div>
-        <div className="av-stat-card">
-          <span className="av-stat-label">Đã xác nhận</span>
-          <strong className="av-stat-value">{stats.confirmed}</strong>
-          <span className="av-stat-sub">Đã lưu chứng từ kiểm toán</span>
-        </div>
-      </div>
+      <StepUpStatusBanner stepUp={stepUp} loading={loading} onOpenStepUp={() => setOtpModalOpen(true)} />
 
-      <div className="av-toolbar">
-        <div className="av-toolbar-meta">
-          Hiển thị <strong>{filteredItems.length}</strong> biên nhận bàn giao
+      {stepUpRequired && !loading ? (
+        <div className="av-gate-card">
+          <span className="av-icon-tile mx-auto mb-3">
+            <Lock size={24} aria-hidden="true" />
+          </span>
+          <h2 style={{ fontSize: 22, fontWeight: 700, color: 'var(--av-text)' }}>
+            Cần xác thực OTP để xem và xác nhận biên nhận bàn giao
+          </h2>
+          <p className="mt-2 mb-4" style={{ fontSize: 15, color: 'var(--av-text-soft)', lineHeight: 1.65 }}>
+            Vui lòng xác nhận mã OTP gửi tới email đã đăng ký để xem danh sách biên nhận và xác nhận đã tiếp nhận tài sản bàn giao.
+          </p>
+          <button type="button" className="av-btn is-sm" onClick={() => setOtpModalOpen(true)}>
+            <Lock size={16} aria-hidden="true" />
+            <span>Xác thực OTP để mở khóa</span>
+          </button>
         </div>
-        <div className="av-toolbar-controls">
-          <div className="av-search-wrap">
-            <Search size={16} aria-hidden="true" />
-            <input
-              type="search"
-              className="av-input"
-              placeholder="Tìm mã quyền, tài sản, hồ sơ..."
-              aria-label="Tìm kiếm biên nhận"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
+      ) : (
+        <>
+          <div className="av-stat-grid">
+            <div className="av-stat-card">
+              <span className="av-stat-label">Tổng biên nhận</span>
+              <strong className="av-stat-value">{stats.total}</strong>
+              <span className="av-stat-sub">Biên nhận thuộc quyền của bạn</span>
+            </div>
+            <div className="av-stat-card">
+              <span className="av-stat-label">Chờ xác nhận</span>
+              <strong className="av-stat-value">{stats.pending}</strong>
+              <span className="av-stat-sub">Cần xác nhận sau khi kiểm tra</span>
+            </div>
+            <div className="av-stat-card">
+              <span className="av-stat-label">Đã xác nhận</span>
+              <strong className="av-stat-value">{stats.confirmed}</strong>
+              <span className="av-stat-sub">Đã lưu chứng từ kiểm toán</span>
+            </div>
           </div>
-          <select
-            className="av-input av-toolbar-select"
-            aria-label="Lọc trạng thái biên nhận"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-          >
-            <option value="">Tất cả trạng thái</option>
-            <option value="In_Progress">Chờ xác nhận nhận</option>
-            <option value="Received">Đã nhận bàn giao</option>
-          </select>
-        </div>
-      </div>
 
-      <DataTable
-        columns={columns}
-        rows={filteredItems}
-        rowKey="grantId"
-        loading={loading}
-        error={error}
-        onRetry={() => loadReceipts({ keepLoading: true })}
-        onRowClick={(row) => setSelectedReceipt(row)}
-        emptyIcon={FileCheck2}
-        emptyTitle="Chưa có biên nhận bàn giao"
-        emptyDescription="Biên nhận bàn giao sẽ xuất hiện tại đây khi có tài sản số được mở khóa cho bạn."
-        caption="Danh sách biên nhận bàn giao tài sản số"
-      />
+          <div className="av-toolbar">
+            <div className="av-toolbar-meta">
+              Hiển thị <strong>{filteredItems.length}</strong> biên nhận bàn giao
+            </div>
+            <div className="av-toolbar-controls">
+              <div className="av-search-wrap">
+                <Search size={16} aria-hidden="true" />
+                <input
+                  type="search"
+                  className="av-input"
+                  placeholder="Tìm mã quyền, tài sản, hồ sơ..."
+                  aria-label="Tìm kiếm biên nhận"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+              <select
+                className="av-input av-toolbar-select"
+                aria-label="Lọc trạng thái biên nhận"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+              >
+                <option value="">Tất cả trạng thái</option>
+                <option value="In_Progress">Chờ xác nhận nhận</option>
+                <option value="Received">Đã nhận bàn giao</option>
+              </select>
+            </div>
+          </div>
+
+          <DataTable
+            columns={columns}
+            rows={filteredItems}
+            rowKey="grantId"
+            loading={loading}
+            error={error}
+            onRetry={() => loadReceipts({ keepLoading: true })}
+            onRowClick={(row) => setSelectedReceipt(row)}
+            emptyIcon={FileCheck2}
+            emptyTitle="Chưa có biên nhận bàn giao"
+            emptyDescription="Biên nhận bàn giao sẽ xuất hiện tại đây khi có tài sản số được mở khóa cho bạn."
+            caption="Danh sách biên nhận bàn giao tài sản số"
+          />
+        </>
+      )}
 
       <ReceiptDetailModal
         show={!!selectedReceipt}
         onHide={() => setSelectedReceipt(null)}
         receipt={selectedReceipt}
         onConfirmed={handleConfirmed}
+      />
+
+      <StepUpOtpModal
+        show={otpModalOpen}
+        onHide={() => setOtpModalOpen(false)}
+        channelHint={user?.email || stepUp?.channelHint}
+        onVerified={(status) => {
+          setStepUp(status)
+          setStepUpRequired(false)
+          loadReceipts({ keepLoading: true })
+        }}
       />
     </div>
   )
