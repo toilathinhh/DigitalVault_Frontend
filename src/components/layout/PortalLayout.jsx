@@ -93,20 +93,17 @@ export default function PortalLayout({ role, ownerTheme = false }) {
           {portal.sections.map((section) => (
             <div key={section.title}>
               <div className="av-section-title">{section.title}</div>
-              {section.items.map(({ path, label, icon: Icon, soon }) => {
+              {section.items.map(({ path, label, icon: Icon }) => {
                 const isNotifItem = path === 'notifications' || path === 'mailbox'
                 return (
                   <NavLink
                     key={path}
                     to={`${prefix}/${path}`}
-                    className={({ isActive }) => `av-nav-item ${isActive ? 'active' : ''} ${soon ? 'is-disabled' : ''}`}
-                    aria-disabled={soon ? 'true' : undefined}
-                    tabIndex={soon ? -1 : undefined}
+                    className={({ isActive }) => `av-nav-item ${isActive ? 'active' : ''}`}
                   >
                     <Icon size={20} aria-hidden="true" />
                     <span>{label}</span>
-                    {soon && <span className="av-nav-soon">Sắp có</span>}
-                    {!soon && isNotifItem && unreadCount > 0 && (
+                    {isNotifItem && unreadCount > 0 && (
                       <span className="av-nav-badge" aria-label={`${unreadCount} thông báo chưa đọc`}>
                         {unreadCount > 99 ? '99+' : unreadCount}
                       </span>
