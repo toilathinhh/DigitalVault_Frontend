@@ -1,13 +1,12 @@
 import {
-  Activity, Archive, BadgeCheck, Bell, CircleCheck, Clock, CreditCard, FileText, FileX, Gavel, Gift,
-  HeartPulse, History, Inbox, KeyRound, LayoutDashboard, Loader, Lock, Package, Plug, Receipt,
+  Activity, Archive, Bell, CircleCheck, Clock, CreditCard, FileText, FileX, Gavel, Gift,
+  HeartPulse, History, Inbox, LayoutDashboard, Loader, Lock, Package, Plug, Receipt,
   ScrollText, Settings, ShieldAlert, ShieldCheck, UserCheck, UserCog, Users, Wallet,
 } from 'lucide-react'
 
 /**
  * Cấu hình cổng theo vai trò: phụ đề logo + nhóm mục sidebar.
- * `path` là đường dẫn con (sau prefix). `soon: true` = BE/FE chưa có → mục bị vô hiệu hóa.
- * Hiện tại tất cả trang đều là trang giữ chỗ; sẽ thay dần bằng trang thật.
+ * `path` là đường dẫn con (sau prefix). Chỉ đưa vào menu những mục đã có trang thật.
  */
 export const PORTALS = {
   Owner: {
@@ -52,7 +51,6 @@ export const PORTALS = {
         title: 'Tiện ích',
         items: [
           { path: 'mailbox', label: 'Thông báo', icon: Bell },
-          { path: 'certificates', label: 'Chứng thư & SmartCA', icon: BadgeCheck, soon: true },
         ],
       },
     ],
@@ -83,7 +81,6 @@ export const PORTALS = {
           { path: 'status', label: 'Tiến trình bàn giao', icon: Activity },
           { path: 'receipts', label: 'Biên nhận', icon: Receipt },
           { path: 'notifications', label: 'Thông báo', icon: Bell },
-          { path: 'keys', label: 'Khóa giải mã E2EE', icon: KeyRound, soon: true },
         ],
       },
     ],
