@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Building2, FilePlus2, FolderOpen, RotateCcw } from 'lucide-react'
 import * as executorApi from '../../callapi/executorApi'
 import Alert from '../../components/common/Alert'
@@ -32,6 +32,7 @@ export default function ExecutorOrdersPage() {
   const navigate = useNavigate()
   const [assignments, setAssignments] = useState([])
   const [cases, setCases] = useState([])
+  const [allCases, setAllCases] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [reloadTick, setReloadTick] = useState(0)
@@ -48,11 +49,13 @@ export default function ExecutorOrdersPage() {
     Promise.all([
       executorApi.listAssignments({ page: 1, pageSize: 100 }),
       executorApi.listCasesByStatuses(CASE_GROUPS.orders),
+      executorApi.listCases({ page: 1, pageSize: 100 }),
     ])
-      .then(([assignmentPage, caseList]) => {
+      .then(([assignmentPage, caseList, everyCase]) => {
         if (cancelled) return
         setAssignments(assignmentPage?.items ?? [])
         setCases(caseList)
+        setAllCases(everyCase?.items ?? [])
         setError('')
       })
       .catch((err) => {
@@ -237,7 +240,10 @@ export default function ExecutorOrdersPage() {
               />
             ) : (
               <ul className="ex-card-grid list-unstyled mb-0">
-                {shownAssignments.map((a) => (
+                {shownAssignments.map((a) => {
+                  // Kho đã có hồ sơ chưa kết thúc → mở hồ sơ đó, không tạo thêm.
+                  const openCase = allCases.find((c) => c.vaultId === a.vaultId && !CASE_GROUPS.history.includes(c.status))
+                  return (
                   <li key={a.assignmentId} className="ex-card" aria-label={`Kho ${a.vaultName}`}>
                     <div className="ex-card-head">
                       <div>
@@ -260,7 +266,12 @@ export default function ExecutorOrdersPage() {
                             <button type="button" className="av-ghost-btn is-sm" onClick={() => open('declineAssignment', a)}>Từ chối</button>
                           </>
                         )}
-                        {canCreateCaseFromAssignment(a.status) && (
+                        {canCreateCaseFromAssignment(a.status) && openCase && (
+                          <Link className="av-ghost-btn is-sm" to={`/executor/cases/${openCase.caseId}`}>
+                            <FolderOpen size={16} aria-hidden="true" /> Mở hồ sơ {openCase.caseNumber}
+                          </Link>
+                        )}
+                        {canCreateCaseFromAssignment(a.status) && !openCase && (
                           <button type="button" className="av-ghost-btn is-sm" onClick={() => open('createCase', a)}>
                             <FilePlus2 size={16} aria-hidden="true" /> Tạo hồ sơ bàn giao
                           </button>
@@ -268,7 +279,8 @@ export default function ExecutorOrdersPage() {
                       </div>
                     )}
                   </li>
-                ))}
+                  )
+                })}
               </ul>
             )}
           </section>

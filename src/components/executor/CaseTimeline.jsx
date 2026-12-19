@@ -1,5 +1,6 @@
 import { formatDateTime } from '../../utils/formatters'
 import { actorRoleLabel, caseStatusMeta, timelineActionLabel } from '../../utils/handoverStatus'
+import { caseReasonText } from '../../utils/systemMessages'
 
 /**
  * Dòng thời gian hồ sơ (CaseTimelineEntryDto[]), mới nhất ở trên.
@@ -27,7 +28,7 @@ export default function CaseTimeline({ entries, statusMeta = caseStatusMeta }) {
                 {e.actorName && ` · ${e.actorName}`}
                 {e.actorRole && ` (${actorRoleLabel(e.actorRole)})`}
               </div>
-              {e.reason && <div className="ex-timeline-reason">{e.reason}</div>}
+              {e.reason && <div className="ex-timeline-reason">{caseReasonText(e.reason)}</div>}
             </li>
           ))}
         </ol>

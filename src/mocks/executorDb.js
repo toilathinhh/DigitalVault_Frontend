@@ -48,6 +48,7 @@ function makeCase(n, vaultId, vaultName, status, extra = {}) {
     ...OWNER, ...EXECUTOR, requestType: 'OwnerDeceased', status, vaultHandoverInstructions: 'Ưu tiên bàn giao tài khoản ngân hàng trước.',
     initiatedAt, executorAcceptDeadline: null, submittedAt: null, releasedAt: null, completedAt: null,
     declinedAt: null, declineReason: null, cancelledAt: null, cancelReason: null,
+    ownerLastProofOfLifeAt: null, ownerProofOfLifeDueAt: null, ownerProofOfLifeStatus: null, ownerProofOfLifeOverdueDays: null,
     version: uuid(caseId), assets: assets(vaultName), documents: [], reviews: [],
     timeline: [{ historyId: caseId * 10, fromStatus: null, toStatus: 'Draft', action: 'Created', actorRole: 'Executor', actorName: EXECUTOR.executorName, reason: null, occurredAt: initiatedAt }],
     ...extra,
@@ -67,6 +68,7 @@ function seed() {
       reviews: [{ verificationId: 701, round: 1, status: 'Pending', assignmentMethod: 'Auto', submissionNote: 'Đã đủ giấy chứng tử bản sao có chứng thực.', comment: null, submittedAt: hoursAgo(20), reviewedAt: null }],
     }),
     makeCase(4, 17, 'Kho mạng xã hội', 'Additional_Info', {
+      ownerLastProofOfLifeAt: hoursAgo(40 * 24), ownerProofOfLifeDueAt: hoursAgo(10 * 24), ownerProofOfLifeStatus: 'Triggered', ownerProofOfLifeOverdueDays: 10,
       submittedAt: hoursAgo(60),
       documents: [doc(802, 504, 'DeathCertificate', 'chung-tu-mo.pdf', hoursAgo(70))],
       reviews: [{ verificationId: 702, round: 1, status: 'Additional_Info', assignmentMethod: 'Auto', submissionNote: null, comment: 'Bản quét giấy chứng tử bị mờ, vui lòng nộp bản rõ nét hơn.', submittedAt: hoursAgo(60), reviewedAt: hoursAgo(40) }],

@@ -1,4 +1,4 @@
-import { notificationPresentation } from './systemMessages'
+import { caseReasonText, notificationPresentation } from './systemMessages'
 it('translates old connection notifications using only the dates supplied in the message', () => {
   const result = notificationPresentation({ type: 'ProofOfLifeWarning', title: 'Proof-of-Life check overdue', message: 'Your proof-of-life check was due on 2026-12-09. Please confirm within 7 day(s) to avoid initiating vault handover.' })
   expect(result.title).toBe('Đã đến hạn duy trì kết nối')
@@ -40,4 +40,12 @@ it.each(['executor', 'legal verifier'])('translates system conversation notices 
   const result = notificationPresentation({ type: 'HandoverMessageReceived', title: 'New message on case DV-1', message: `The ${role} sent a new message with an attachment on handover case DV-1.` })
   expect(result.message).toContain('đính kèm')
   expect(result.untranslated).toBe(false)
+})
+
+describe('Ghi chú lịch sử hồ sơ', () => {
+  it('caseReasonText_BackendSentence_Translated_UserTextKept', () => {
+    expect(caseReasonText('Handover case opened by assigned executor.')).toBe('Người thi hành được phân công đã mở hồ sơ bàn giao.')
+    expect(caseReasonText('Hủy hồ sơ nháp.')).toBe('Hủy hồ sơ nháp.')
+    expect(caseReasonText(null)).toBeNull()
+  })
 })

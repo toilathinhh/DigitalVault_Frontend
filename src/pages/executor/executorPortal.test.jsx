@@ -80,6 +80,13 @@ describe('Cổng Người thi hành – Hồ sơ được giao', () => {
     await waitFor(() => expect(location()).toMatch(/^\/executor\/cases\/\d+$/))
     expect(await screen.findByRole('heading', { name: /Hồ sơ HS-2026-010/ })).toBeInTheDocument()
     expect(screen.getAllByText('Bản nháp').length).toBeGreaterThan(0)
+
+    // Kho đã có hồ sơ → danh sách phân công không cho tạo thêm, chỉ cho mở hồ sơ đó.
+    await user.click(screen.getAllByRole('link', { name: /Hồ sơ được giao/ })[0])
+    await user.click(await screen.findByRole('tab', { name: /Đang phụ trách/ }))
+    const vault = await card('Kho tài liệu học tập')
+    expect(within(vault).getByRole('link', { name: /Mở hồ sơ HS-2026-010/ })).toBeInTheDocument()
+    expect(within(vault).queryByRole('button', { name: /Tạo hồ sơ bàn giao/ })).not.toBeInTheDocument()
   })
 
   it('executorOrders_AcceptPendingCase_OpensDetailAsDraft', async () => {
@@ -179,6 +186,25 @@ describe('Cổng Người thi hành – lọc theo trạng thái với BE', () =
 })
 
 describe('Cổng Người thi hành – chi tiết hồ sơ', () => {
+  const openCaseDetail = async (menu, caseNumber) => {
+    const user = userEvent.setup()
+    await loginAsExecutor(user)
+    await user.click(screen.getByRole('link', { name: new RegExp(menu) }))
+    await user.click(within(await screen.findByRole('table', { name: menu })).getByText(caseNumber))
+    return screen.findByRole('region', { name: 'Điểm danh của chủ sở hữu' })
+  }
+
+  it('executorDetail_OwnerOverdue_ShowsProofOfLifeStatusAndDays', async () => {
+    const panel = await openCaseDetail('Chờ thẩm định', 'HS-2026-004')
+    expect(within(panel).getByText('Đã kích hoạt')).toBeInTheDocument()
+    expect(within(panel).getByText('10 ngày')).toBeInTheDocument()
+  })
+
+  it('executorDetail_OwnerWithoutSchedule_SaysNotSet', async () => {
+    const panel = await openCaseDetail('Chờ thẩm định', 'HS-2026-003')
+    expect(within(panel).getByText('Chủ sở hữu chưa thiết lập lịch điểm danh.')).toBeInTheDocument()
+  })
+
   it('executorDetail_AdditionalInfo_UploadDeathCertificateThenResubmit', async () => {
     const user = userEvent.setup()
     await loginAsExecutor(user)

@@ -9,6 +9,7 @@ import PageHeader from '../../components/common/PageHeader'
 import StatusBadge from '../../components/common/StatusBadge'
 import CaseAssetsPanel from '../../components/executor/CaseAssetsPanel'
 import CaseDocumentsPanel from '../../components/executor/CaseDocumentsPanel'
+import OwnerProofOfLifePanel from '../../components/executor/OwnerProofOfLifePanel'
 import ExecutorCompleteAction from '../../components/executor/ExecutorCompleteAction'
 import CaseTimeline from '../../components/executor/CaseTimeline'
 import ReasonModal from '../../components/executor/ReasonModal'
@@ -218,6 +219,8 @@ export default function ExecutorCaseDetailPage() {
               </>
             )}
           </section>
+
+          <OwnerProofOfLifePanel data={c} />
 
           <CaseDocumentsPanel
             caseId={c.caseId}

@@ -112,3 +112,9 @@ export function notificationPresentation(item) {
   for (const [pattern, translate] of MESSAGES) { const match = message.match(pattern); if (match) { translatedMessage = translate(...match); break } }
   return { title: translatedTitle || title, message: translatedMessage || message, untranslated: (!translatedTitle && !vietnamese(title)) || (Boolean(message) && !translatedMessage && (Boolean(translatedTitle) || !vietnamese(message))) }
 }
+
+// Ghi chú do Backend tự ghi trong lịch sử hồ sơ. Câu do người dùng tự gõ giữ nguyên.
+const CASE_REASONS = {
+  'Handover case opened by assigned executor.': 'Người thi hành được phân công đã mở hồ sơ bàn giao.',
+}
+export const caseReasonText = (reason) => (Object.hasOwn(CASE_REASONS, reason) ? CASE_REASONS[reason] : reason)

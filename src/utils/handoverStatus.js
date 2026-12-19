@@ -180,3 +180,12 @@ export function validateDeclineReason(value) {
   if (v.length > DECLINE_REASON_MAX) return `Lý do tối đa ${DECLINE_REASON_MAX} ký tự.`
   return ''
 }
+
+/** Trạng thái điểm danh của chủ sở hữu (`ownerProofOfLifeStatus`). */
+export const PROOF_OF_LIFE_STATUS = Object.freeze({
+  Active: { label: 'Đang duy trì', tone: 'success' },
+  Warning: { label: 'Cảnh báo', tone: 'warning' },
+  Triggered: { label: 'Đã kích hoạt', tone: 'danger' },
+  Paused: { label: 'Tạm dừng', tone: 'neutral' },
+})
+export const proofOfLifeStatusMeta = (status) => PROOF_OF_LIFE_STATUS[status] ?? fallback(status)
